@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Instalar librerías
+        run: pip install numpy netCDF4
       - name: Descargar NOAA OISST y calcular Niño 1+2 y Niño 3.4
         run: python scripts/update_oisst.py
       - name: Guardar en el repositorio
