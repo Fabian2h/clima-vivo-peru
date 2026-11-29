@@ -1,0 +1,12 @@
+{
+  "_instrucciones": "En cada estación, pega en 'url' la dirección completa de su tabla de datos en la web del SENAMHI (la que contiene _dato_esta_tipo02.php?estaciones=...). Las estaciones con 'url' vacía se omiten. lat/lon son aproximadas (de la localidad) y sirven para comparar con NASA POWER.",
+  "estaciones": [
+    {"id": "lima",     "localidad": "Lima",                    "nombre": "Campo de Marte",  "lat": -12.070, "lon": -77.043, "url": ""},
+    {"id": "huaral",   "localidad": "Huaral",                  "nombre": "Huayán",          "lat": -11.450, "lon": -77.120, "url": ""},
+    {"id": "chancay",  "localidad": "Cuenca alta Chancay",     "nombre": "(por definir)",   "lat": -11.270, "lon": -76.830, "url": ""},
+    {"id": "tumbes",   "localidad": "Tumbes",                  "nombre": "Puerto Pizarro",  "lat": -3.505,  "lon": -80.395, "url": ""},
+    {"id": "piura",    "localidad": "Piura",                   "nombre": "Miraflores",      "lat": -5.170,  "lon": -80.610, "url": ""},
+    {"id": "chiclayo", "localidad": "Chiclayo",                "nombre": "Reque",           "lat": -6.860,  "lon": -79.820, "url": ""},
+    {"id": "trujillo", "localidad": "Trujillo",                "nombre": "Trujillo",        "lat": -8.110,  "lon": -79.030, "url": ""}
+  ]
+}
