@@ -134,6 +134,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
     <button data-tab="resumen" class="on">Semáforo</button>
     <button data-tab="ahora">Ahora y 16 días</button>
     <button data-tab="pulso">Pulso: anomalías</button>
+    <button data-tab="senamhi">Estaciones SENAMHI</button>
     <button data-tab="agua">Agua y cultivos</button>
     <button data-tab="nino">El Niño costero</button>
     <button data-tab="rios">Ríos y huaicos</button>
@@ -178,6 +179,20 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
     <div class="grid g2">
       <div class="card"><h3>Temperatura máxima: observada y normal (°C)</h3><div class="chartbox"><canvas id="cPulsoT"></canvas></div></div>
       <div class="card"><h3>Anomalía diaria de la temperatura mínima (°C)</h3><div class="chartbox"><canvas id="cPulsoA"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- ESTACIONES SENAMHI -->
+  <section class="tab" id="t-senamhi">
+    <div class="card" style="margin-bottom:12px">
+      <div class="row"><h2 style="margin:0">Estaciones del SENAMHI: lo que mide el termómetro</h2><span class="pill" style="color:var(--warn)">DATOS PRELIMINARES</span></div>
+      <p class="sub">Mediciones de estaciones del SENAMHI publicadas en su web (sin validar), leídas una vez al día por la tarea del repositorio. Se comparan con NASA POWER en el mismo lugar, para saber cuánto se aleja el dato satelital de la medición real.</p>
+      <div class="row" id="stnPick" style="gap:6px"></div>
+    </div>
+    <div class="grid g4" id="stnCards"><div class="loading">Cargando estaciones…</div></div>
+    <div class="grid g2" style="margin-top:12px">
+      <div class="card"><h3>Temperatura máxima y mínima (°C): estación vs NASA POWER</h3><p class="sub">Línea continua: estación del SENAMHI · línea punteada: NASA POWER</p><div class="chartbox tall"><canvas id="cStnT"></canvas></div></div>
+      <div class="card"><h3>Precipitación diaria (mm) en la estación</h3><p class="sub" id="stnPpNote">Últimos días disponibles</p><div class="chartbox tall"><canvas id="cStnP"></canvas></div></div>
     </div>
   </section>
 
@@ -287,16 +302,17 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
         <tr><td>Anomalías, franjas, climatología</td><td style="text-align:left"><a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> (MERRA‑2 / CERES), comunidad AG</td></tr>
         <tr><td>Ríos y huaicos</td><td style="text-align:left"><a href="https://open-meteo.com/en/docs/flood-api" target="_blank" rel="noopener">GloFAS v4 — Copernicus Emergency Management Service</a></td></tr>
         <tr><td>Mar (litoral)</td><td style="text-align:left"><a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener">Open‑Meteo Marine API</a></td></tr>
-        <tr><td>Mapa del Pacífico, Niño 1+2 y Niño 3.4</td><td style="text-align:left"><a href="https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg.graph" target="_blank" rel="noopener">NOAA NCEI OISST v2.1, versión preliminar diaria (vía ERDDAP de NOAA CoastWatch)</a>; anomalías respecto de 1971–2000</td></tr>
+        <tr><td>Mapa del Pacífico, Niño 1+2 y Niño 3.4</td><td style="text-align:left"><a href="https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg.graph" target="_blank" rel="noopener">NOAA NCEI OISST v2.1</a>, archivos diarios preliminares y finales, descargados cada día por la tarea del repositorio; anomalías respecto de 1971–2000</td></tr>
         <tr><td>Proyecciones</td><td style="text-align:left"><a href="https://open-meteo.com/en/docs/climate-api" target="_blank" rel="noopener">Open‑Meteo Climate API</a> — CMIP6 HighResMIP (EC‑Earth3P‑HR, MRI‑AGCM3‑2‑S, MPI‑ESM1‑2‑XR)</td></tr>
         <tr><td>Aire y UV</td><td style="text-align:left"><a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">CAMS — Copernicus Atmosphere Monitoring Service</a></td></tr>
-        <tr><td>El Niño (estado oficial)</td><td style="text-align:left"><a href="https://enfen.imarpe.gob.pe/" target="_blank" rel="noopener">ENFEN</a> · <a href="https://www.senamhi.gob.pe/" target="_blank" rel="noopener">SENAMHI</a> · <a href="https://www.imarpe.gob.pe/" target="_blank" rel="noopener">IMARPE</a></td></tr>
+        <tr><td>El Niño (estado oficial)</td><td style="text-align:left">Comunicado oficial de la <a href="https://enfen.imarpe.gob.pe/" target="_blank" rel="noopener">Comisión ENFEN</a> (integrada por IMARPE, SENAMHI, DHN, ANA, INDECI e IGP), <b>transcrito manualmente</b>; no es una consulta automática</td></tr>
+        <tr><td>Estaciones meteorológicas</td><td style="text-align:left"><a href="https://www.senamhi.gob.pe/" target="_blank" rel="noopener">SENAMHI</a> — datos <b>preliminares, sin validar</b>, publicados en su web y leídos una vez al día por la tarea del repositorio (pestaña «Estaciones SENAMHI»). Los datos validados se solicitan al SENAMHI.</td></tr>
       </table>
       <p class="small" style="margin-top:12px">Son datos de reanálisis, satélite y modelos en malla (de 5 a 50 km), no de estaciones. En la sierra, con relieve abrupto, pueden diferir de una estación de SENAMHI cercana; úsalos para ver tendencias y anomalías, y contrástalos con estaciones para un diseño. Grados‑día con base de 10 °C. Helada meteorológica: Tmín ≤ 0 °C; riesgo agronómico: Tmín ≤ 3 °C.</p>
     </div>
   </section>
 </main>
-<footer><b>Versión 9</b> · Clima Vivo Perú · aplicativo académico de N. Fabián Huaranga · Ingeniería Agrícola, UNALM · Datos abiertos de NASA, Copernicus/ECMWF, Open‑Meteo (CC BY 4.0) y ENFEN.</footer>
+<footer><b>Versión 10</b> · Clima Vivo Perú · aplicativo académico de N. Fabián Huaranga · Ingeniería Agrícola, UNALM · Datos abiertos de NASA, Copernicus/ECMWF, Open‑Meteo (CC BY 4.0) y ENFEN.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -305,9 +321,9 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
 /* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const r1 = x => (x==null||isNaN(x)) ? '—' : (Math.round(x*10)/10).toLocaleString('es-PE');
-const r0 = x => (x==null||isNaN(x)) ? '—' : Math.round(x).toLocaleString('es-PE');
-const sgn = x => (x>0?'+':'') + r1(x);
+const r1 = x => (x==null||isNaN(x)) ? '—' : (Math.round(x*10)/10+0).toLocaleString('es-PE');
+const r0 = x => (x==null||isNaN(x)) ? '—' : (Math.round(x)+0).toLocaleString('es-PE');
+const sgn = x => (Math.round(x*10)/10>0?'+':'') + r1(x);
 const pad = n => String(n).padStart(2,'0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const ymd = d => iso(d).replaceAll('-','');
@@ -409,7 +425,12 @@ const COAST = [['Tumbes',-3.567,-80.451],['Piura',-5.194,-80.632],['Chiclayo',-6
 /* ---------- derivados ---------- */
 const WCODE = {0:'despejado',1:'mayormente despejado',2:'parcialmente nublado',3:'cubierto',45:'neblina',48:'neblina con escarcha',51:'llovizna débil',53:'llovizna',55:'llovizna intensa',56:'llovizna helada',57:'llovizna helada',61:'lluvia débil',63:'lluvia moderada',65:'lluvia fuerte',66:'lluvia helada',67:'lluvia helada',71:'nevada débil',73:'nevada',75:'nevada fuerte',77:'granizo menudo',80:'chubascos débiles',81:'chubascos',82:'chubascos violentos',85:'chubascos de nieve',86:'chubascos de nieve fuertes',95:'tormenta eléctrica',96:'tormenta con granizo',99:'tormenta con granizo fuerte'};
 const dirTxt = d => ['N','NE','E','SE','S','SO','O','NO'][Math.round(d/45)%8];
-function heatIndex(T,RH){ if(T<27) return T; const F=T*9/5+32; const HI=-42.379+2.04901523*F+10.14333127*RH-.22475541*F*RH-.00683783*F*F-.05481717*RH*RH+.00122874*F*F*RH+.00085282*F*RH*RH-.00000199*F*F*RH*RH; return (HI-32)*5/9; }
+function heatIndex(T,RH){ /* algoritmo del NWS/NOAA (Rothfusz con ajustes) */
+  const F=T*9/5+32; let HI=0.5*(F+61+(F-68)*1.2+RH*0.094);
+  if((HI+F)/2>=80){ HI=-42.379+2.04901523*F+10.14333127*RH-.22475541*F*RH-.00683783*F*F-.05481717*RH*RH+.00122874*F*F*RH+.00085282*F*RH*RH-.00000199*F*F*RH*RH;
+    if(RH<13&&F>=80&&F<=112) HI-=((13-RH)/4)*Math.sqrt((17-Math.abs(F-95))/17);
+    else if(RH>85&&F>=80&&F<=87) HI+=((RH-85)/10)*((87-F)/5); }
+  return (HI-32)*5/9; }
 const uvCat = u => u>=11?'extremo':u>=8?'muy alto':u>=6?'alto':u>=3?'moderado':'bajo';
 const LV = {ok:['lv-ok','Normal','✅'],warn:['lv-warn','Atención','⚠️'],serious:['lv-serious','Alerta','🟠'],crit:['lv-crit','Peligro','🔴'],na:['lv-na','Sin dato','⚪']};
 function semItem(icon,title,level,text){ const [cls,lab]=LV[level]; return `<div class="sem ${cls}"><div class="ico">${icon}</div><div><div class="lvl">${lab}</div><b>${title}</b><span>${text}</span></div></div>`; }
@@ -489,16 +510,16 @@ async function renderAhora(){
   const vpd=h.vapour_pressure_deficit[nowIdx], fz=h.freezing_level_height[nowIdx], sm=h.soil_moisture_3_to_9cm[nowIdx];
   const st=(lab,val,unit,note='')=>`<div class="card stat"><div class="lab">${lab}</div><div class="val">${val}<small> ${unit}</small></div><div class="note">${note}</div></div>`;
   cards.innerHTML =
-    st('Temperatura',r1(c.temperature_2m),'°C',WCODE[c.weather_code]||'')+
-    st('Sensación térmica',r1(c.apparent_temperature),'°C',`Índice de calor: ${r1(heatIndex(c.temperature_2m,c.relative_humidity_2m))} °C`)+
+    st('Temperatura (ahora)',r1(c.temperature_2m),'°C',WCODE[c.weather_code]||'')+
+    st('Sensación térmica (ahora)',r1(c.apparent_temperature),'°C',`Índice de calor (NOAA): ${r1(heatIndex(c.temperature_2m,c.relative_humidity_2m))} °C`)+
     st('Humedad relativa',r0(c.relative_humidity_2m),'%',`Punto de rocío: ${r1(c.dew_point_2m)} °C`)+
     st('Viento',r0(c.wind_speed_10m),'km/h',`Del ${dirTxt(c.wind_direction_10m)} · ráfagas de ${r0(c.wind_gusts_10m)} km/h`)+
     st('Déficit de presión de vapor',r1(vpd),'kPa', vpd>1.6?'Aire muy secante: estrés hídrico en la planta':vpd<0.4?'Aire saturado: riesgo de hongos':'Rango cómodo para la transpiración')+
     st('Isoterma de 0 °C',r0(fz),'m s.n.m.','Altitud a la que el aire está a 0 °C; clave para glaciares y nevadas')+
     st('Humedad del suelo (3–9 cm)',sm!=null?r0(sm*100):'—','% vol.','Contenido volumétrico de agua, modelo')+
-    st('Índice UV hoy',r1(d.uv_index_max[0]),'',uvCat(d.uv_index_max[0]))+
-    st('Presión en superficie',r0(c.surface_pressure),'hPa',`Nubosidad: ${r0(c.cloud_cover)} %`)+
-    st('Radiación solar hoy',r1(d.shortwave_radiation_sum[0]),'MJ/m²',`Sol efectivo: ${r1(d.sunshine_duration[0]/3600)} h`)+
+    st('Índice UV (máximo de hoy)',r1(d.uv_index_max[0]),'',`${uvCat(d.uv_index_max[0])} · hacia el mediodía`)+
+    st('Presión en superficie (ahora)',r0(c.surface_pressure),'hPa',`Nubosidad ahora: ${r0(c.cloud_cover)} %`)+
+    st('Radiación solar (total de hoy)',r1(d.shortwave_radiation_sum[0]),'MJ/m²',`Sol efectivo en el día: ${r1(d.sunshine_duration[0]/3600)} h`)+
     (air&&air.current? st('Material particulado PM2.5',r0(air.current.pm2_5),'µg/m³',`PM10: ${r0(air.current.pm10)} · polvo: ${r0(air.current.dust)} µg/m³`):'');
   const labels=d.time.map(fmtDay);
   chart('cTemp',{type:'line',data:{labels,datasets:[
@@ -531,9 +552,10 @@ async function renderPulso(){
   const st=(lab,val,unit,note)=>`<div class="stat"><div class="lab">${lab}</div><div class="val">${val}<small> ${unit}</small></div><div class="note">${note}</div></div>`;
   cards.innerHTML=
     st('Anomalía de la T máxima',sgn(aMax),'°C',`${s.length} días, del ${fmtDay(s[0].date)} al ${fmtDay(s[s.length-1].date)}`)+
-    st('Anomalía de la T mínima',sgn(aMin),'°C','Las noches cálidas son la señal más clara del calentamiento')+
+    st('Anomalía de la T mínima',sgn(aMin),'°C', Math.abs(aMin)>4?'⚠️ Valor inusualmente alto: los datos recientes de NASA POWER son preliminares; contrástalo con una estación del SENAMHI':'Las noches cálidas son la señal más clara del calentamiento')+
     st('Anomalía de la T media (30 d)',sgn(a30),'°C',Math.abs(a30)<0.5?'Cerca de lo normal':a30>0?'Más cálido que lo normal':'Más frío que lo normal')+
-    st('Lluvia frente a lo normal',isNaN(pp)?'—':r0(pp),'%',`${r0(P)} mm observados frente a ${r0(NP)} mm normales${isNaN(pp)?' (zona sin lluvia normal en esta época)':''}`)+
+    (pp>=300? st('Lluvia frente a lo normal',r1(pp/100),'veces lo normal',`${r0(P)} mm observados frente a ${r0(NP)} mm normales (época normalmente seca)`) :
+    st('Lluvia frente a lo normal',isNaN(pp)?'—':r0(pp),'%',`${r0(P)} mm observados frente a ${r0(NP)} mm normales${isNaN(pp)?' (zona sin lluvia normal en esta época)':''}`))+
     st('Días «anormalmente cálidos»',warmDays,'días','Tmáx al menos 2 °C sobre la normal');
   const labels=s.map(r=>fmtDay(r.date));
   chart('cPulsoT',{type:'line',data:{labels,datasets:[
@@ -589,7 +611,9 @@ function repoRawURL(){
   const user=m?m[1]:'Fabian2h', r=(m&&repo&&!/\.html?$/.test(repo))?repo:'clima-vivo-peru';
   return `https://raw.githubusercontent.com/${user}/${r}/main/data/oisst.json`;
 }
+const rawFile=f=>repoRawURL().replace(/oisst\.json$/,f);
 const loadOisst=()=>memoGlobal('oisst',()=>getJSON(repoRawURL(),20000).catch(()=>getJSON('data/oisst.json',20000)));
+const loadSenamhi=()=>memoGlobal('senamhi',()=>getJSON(rawFile('senamhi.json'),20000).catch(()=>getJSON('data/senamhi.json',20000)));
 const MAP_IMG=`${ERD}.largePng?`+enc(`anom[(last)][(0.0)][(${MAP_BOX.lat0}):(${MAP_BOX.lat1})][(${MAP_BOX.lon0}):(${MAP_BOX.lon1})]`)+'&.draw=surface&.vars=longitude%7Clatitude%7Canom&.colorBar=BlueWhiteRed%7CC%7CLinear%7C-5%7C5%7C10&.land=over';
 function erdRows(j){ const t=j.table, c=t.columnNames; const it=c.indexOf('time'), ia=c.indexOf('latitude'), io=c.indexOf('longitude'), iv=c.indexOf('anom');
   return t.rows.map(r=>({t:r[it], lat:r[ia], lon:r[io], v:(r[iv]==null||r[iv]<=-9)?null:r[iv]})); }
@@ -624,7 +648,7 @@ function drawSstMap(m){
     ctx.strokeRect(x0,y0,x1-x0,y1-y0); ctx.fillStyle='rgba(255,255,255,.85)'; const tw=ctx.measureText(r.name).width; ctx.fillRect(x0,y0-18,tw+8,17); ctx.fillStyle='#111'; ctx.fillText(r.name,x0+4,y0-5); });
   $('#sstMapMsg').style.display='none';
   $('#sstMapDate').textContent=`Día ${fmtDay(m.date)} ${m.date.slice(0,4)}`;
-  $('#sstMapNote').innerHTML=`Gris: tierra firme. Anomalía máxima frente a Sudamérica (al este de 90°W): <b>${sgn(vmax)} °C</b>. <a href="${ERD_PAGE}" target="_blank" rel="noopener">Datos en NOAA ERDDAP</a>.`;
+  $('#sstMapNote').innerHTML=`Gris: tierra firme. Anomalía máxima frente a Sudamérica (al este de 90°W): <b>${sgn(vmax)} °C</b>. Fuente: archivos diarios <a href="https://www.ncei.noaa.gov/products/optimum-interpolation-sst" target="_blank" rel="noopener">NOAA NCEI OISST v2.1</a>, descargados cada día por la tarea del repositorio.`;
 }
 async function renderSstMap(){
   let d; try{ d=await loadOisst(); }catch(e){ d=null; }
@@ -663,7 +687,7 @@ async function renderNino(){
       {label:'Anomalía Tmáx',data:res.map(r=>+r[1].toFixed(2)),backgroundColor:css('--s2')},
       {label:'Anomalía Tmín',data:res.map(r=>+r[2].toFixed(2)),backgroundColor:css('--s4')}]},
       options:{indexAxis:'y',scales:{x:{title:{display:true,text:'°C sobre (o bajo) lo normal'}}}}});
-    const last=res.find(r=>r[3]); $('#coastNote').textContent= last? `Datos hasta el ${fmtDay(last[3])}. De norte a sur; un valor positivo y generalizado es coherente con un Niño costero activo.`:'';
+    const last=res.find(r=>r[3]); $('#coastNote').textContent= last? `Datos hasta el ${fmtDay(last[3])}. De norte a sur; un valor positivo y generalizado es coherente con un Niño costero activo.`+(res.some(r=>Math.abs(r[2])>4)?' ⚠️ Anomalías de la mínima mayores de 4 °C: los datos recientes de NASA POWER son preliminares y pueden exagerar; compáralos con la pestaña «Estaciones SENAMHI».':''):'';
   }catch(e){ $('#coastNote').innerHTML=`<span class="err">NASA POWER no respondió (${e.message}).</span>`; state.loaded.nino=false; }
   try{
     const res=await Promise.all(SEA.map(async p=>{ const d=await loadSea(p); return [p[0], dailyMean(d.hourly.time,d.hourly.sea_surface_temperature)]; }));
@@ -674,6 +698,54 @@ async function renderNino(){
     $('#sstCards').innerHTML=res.map(([n,s])=>{ const now=s.filter(x=>x[0]<=today).slice(-1)[0], ago=s[0]; const dlt=now[1]-ago[1];
       return `<div class="card stat"><div class="lab">TSM frente a ${n}</div><div class="val">${r1(now[1])}<small> °C</small></div><div class="note">${sgn(dlt)} °C respecto de hace 90 días</div></div>`; }).join('');
   }catch(e){ $('#sstCards').innerHTML=`<div class="err">Open‑Meteo Marine no respondió (${e.message}).</div>`; state.loaded.nino=false; }
+}
+
+/* ---------- ESTACIONES SENAMHI ---------- */
+let stnSel=null;
+function distKm(a,b,c,d){ const R=6371,r=Math.PI/180; return 2*R*Math.asin(Math.sqrt(Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2)); }
+async function renderSenamhi(){
+  const cards=$('#stnCards'), pick=$('#stnPick');
+  let d; try{ d=await loadSenamhi(); }catch(e){ d=null; }
+  const list=(d&&d.estaciones||[]).filter(s=>s.diario&&Object.keys(s.diario).length);
+  if(!list.length){
+    pick.innerHTML='';
+    cards.innerHTML=`<div class="card" style="grid-column:1/-1"><b>Aún no hay estaciones configuradas.</b><p class="small" style="margin:6px 0 0">Para activarlas, en el archivo <code>scripts/senamhi_estaciones.json</code> del repositorio se pega el enlace de la tabla de datos de cada estación (desde el mapa de estaciones de <a href="https://www.senamhi.gob.pe/" target="_blank" rel="noopener">www.senamhi.gob.pe</a>). La tarea diaria hará el resto.</p></div>`;
+    ['cStnT','cStnP'].forEach(id=>{ if(charts[id]){ charts[id].destroy(); delete charts[id]; } });
+    return;
+  }
+  if(!stnSel||!list.some(s=>s.id===stnSel)) stnSel=list.slice().sort((a,b)=>distKm(state.lat,state.lon,a.lat,a.lon)-distKm(state.lat,state.lon,b.lat,b.lon))[0].id;
+  pick.innerHTML=list.map(s=>`<button class="btn${s.id===stnSel?' primary':''}" data-id="${s.id}">${s.localidad} · ${s.nombre}</button>`).join('');
+  pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{ stnSel=b.dataset.id; renderSenamhi(); });
+  const s=list.find(x=>x.id===stnSel);
+  const days=Object.keys(s.diario).sort().slice(-60), v=k=>days.map(x=>s.diario[x][k]??null);
+  const tx=v('tmax'), tn=v('tmin'), pp=v('pp');
+  const lastIdx=(arr)=>{ for(let i=arr.length-1;i>=0;i--) if(arr[i]!=null) return i; return -1; };
+  const iT=Math.max(lastIdx(tx),lastIdx(tn)), last30=a=>a.slice(-30);
+  // comparación con NASA POWER en el mismo lugar
+  let nx=[], nn=[], biasX=NaN, biasN=NaN;
+  try{ const pd=await powerDaily(s.lat,s.lon,60); const key=x=>x.replaceAll('-','');
+    nx=days.map(x=>{ const q=pd.T2M_MAX[key(x)]; return q==null||q===-999?null:q; });
+    nn=days.map(x=>{ const q=pd.T2M_MIN[key(x)]; return q==null||q===-999?null:q; });
+    const diff=(a,b)=>mean(a.map((q,i)=>q!=null&&b[i]!=null?q-b[i]:null));
+    biasX=diff(nx,tx); biasN=diff(nn,tn);
+  }catch(e){}
+  const st=(lab,val,unit,note)=>`<div class="card stat"><div class="lab">${lab}</div><div class="val">${val}<small> ${unit}</small></div><div class="note">${note}</div></div>`;
+  const pv=last30(pp).filter(q=>q!=null);
+  cards.innerHTML=
+    st(`Máxima · ${iT>=0?fmtDay(days[iT]):'—'}`, r1(iT>=0?tx[iT]:null),'°C',`Media de 30 días: ${r1(mean(last30(tx)))} °C`)+
+    st(`Mínima · ${iT>=0?fmtDay(days[iT]):'—'}`, r1(iT>=0?tn[iT]:null),'°C',`Media de 30 días: ${r1(mean(last30(tn)))} °C`)+
+    st('Lluvia acumulada (30 días)', pv.length?r1(sum(pv)):'—','mm', pv.length?(n=>`${n} día${n===1?'':'s'} con lluvia de 1 mm o más`)(pv.filter(q=>q>=1).length):'Sin registro de lluvia')+
+    st('¿Cuánto se aleja NASA POWER?', isNaN(biasN)?'—':sgn(biasN),'°C en la mínima', isNaN(biasX)?'Sin datos de comparación':`En la máxima: ${sgn(biasX)} °C · positivo = NASA más cálido que la estación`);
+  const labels=days.map(fmtDay);
+  chart('cStnT',{type:'line',data:{labels,datasets:[
+    {label:'Máx. estación',data:tx,borderColor:css('--s2'),backgroundColor:css('--s2'),spanGaps:false},
+    {label:'Mín. estación',data:tn,borderColor:css('--s1'),backgroundColor:css('--s1'),spanGaps:false},
+    {label:'Máx. NASA POWER',data:nx,borderColor:css('--s2'),backgroundColor:css('--s2'),borderDash:[5,4],borderWidth:1.5},
+    {label:'Mín. NASA POWER',data:nn,borderColor:css('--s1'),backgroundColor:css('--s1'),borderDash:[5,4],borderWidth:1.5}]},
+    options:{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}}});
+  chart('cStnP',{type:'bar',data:{labels,datasets:[{label:'Precipitación (mm)',data:pp,backgroundColor:css('--s1')}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,title:{display:true,text:'mm'}},x:{ticks:{maxTicksLimit:10}}}}});
+  $('#stnPpNote').textContent=`Estación ${s.nombre} (${s.localidad}). Actualizado: ${s.actualizado?fmtStamp(s.actualizado):'—'}. Fuente: SENAMHI, datos preliminares sin validar.`;
 }
 
 /* ---------- RÍOS ---------- */
@@ -766,7 +838,7 @@ async function renderFuturo(){
 }
 
 /* ---------- navegación ---------- */
-const RENDER={resumen:renderResumen,ahora:renderAhora,pulso:renderPulso,agua:renderAgua,nino:renderNino,rios:renderRios,calent:renderCalent,futuro:renderFuturo,fuentes:()=>{}};
+const RENDER={resumen:renderResumen,ahora:renderAhora,pulso:renderPulso,senamhi:renderSenamhi,agua:renderAgua,nino:renderNino,rios:renderRios,calent:renderCalent,futuro:renderFuturo,fuentes:()=>{}};
 let current='resumen'; const rendered=new Set();
 function showTab(name){
   current=name;
@@ -830,7 +902,7 @@ function buildPresets(){
 }
 async function saveOffline(){
   const tasks=[()=>loadForecast(),()=>loadAir(),()=>loadFloodFc(),()=>loadFloodHist(),()=>powerClim(state.lat,state.lon),()=>powerDaily(state.lat,state.lon,60),()=>powerMonthly(),()=>loadClimate(),
-    ...SEA.map(p=>()=>loadSea(p)), ()=>loadOisst(), ...COAST.flatMap(([n,la,lo])=>[()=>powerDaily(la,lo,30),()=>powerClim(la,lo)])];
+    ...SEA.map(p=>()=>loadSea(p)), ()=>loadOisst(), ()=>loadSenamhi(), ...COAST.flatMap(([n,la,lo])=>[()=>powerDaily(la,lo,30),()=>powerClim(la,lo)])];
   let done=0, okN=0; const btn=$('#btnSave'); btn.disabled=true;
   info(`⏳ Guardando ${state.name}… 0/${tasks.length}`);
   await Promise.all(tasks.map(t=>t().then(()=>okN++).catch(()=>{}).finally(()=>{ done++; info(`⏳ Guardando ${state.name}… ${done}/${tasks.length}`); })));
