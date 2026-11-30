@@ -1,12 +1,11 @@
 {
-  "_instrucciones": "En cada estación, pega en 'url' la dirección completa de su tabla de datos en la web del SENAMHI (la que contiene _dato_esta_tipo02.php?estaciones=...). Las estaciones con 'url' vacía se omiten. lat/lon son aproximadas (de la localidad) y sirven para comparar con NASA POWER.",
-  "estaciones": [
-    {"id": "lima",     "localidad": "Lima",                    "nombre": "Campo de Marte",  "lat": -12.070, "lon": -77.043, "url": ""},
-    {"id": "huaral",   "localidad": "Huaral",                  "nombre": "Huayán",          "lat": -11.450, "lon": -77.120, "url": ""},
-    {"id": "chancay",  "localidad": "Cuenca alta Chancay",     "nombre": "(por definir)",   "lat": -11.270, "lon": -76.830, "url": ""},
-    {"id": "tumbes",   "localidad": "Tumbes",                  "nombre": "Puerto Pizarro",  "lat": -3.505,  "lon": -80.395, "url": ""},
-    {"id": "piura",    "localidad": "Piura",                   "nombre": "Miraflores",      "lat": -5.170,  "lon": -80.610, "url": ""},
-    {"id": "chiclayo", "localidad": "Chiclayo",                "nombre": "Reque",           "lat": -6.860,  "lon": -79.820, "url": ""},
-    {"id": "trujillo", "localidad": "Trujillo",                "nombre": "Trujillo",        "lat": -8.110,  "lon": -79.030, "url": ""}
-  ]
+  "_instrucciones": "Datos de ubicación de cada estación, por su código del SENAMHI (figura en la ventana de la estación y en el nombre del CSV). Se usan para comparar con NASA POWER. coord_aprox=true indica coordenadas aproximadas de la localidad, pendientes de confirmar con la ventana de la estación.",
+  "estaciones": {
+    "112181": {"localidad": "Lima", "nombre": "Campo de Marte", "lat": -12.0706, "lon": -77.0431, "alt": 117, "coord_aprox": false},
+    "huayan":  {"localidad": "Huaral", "nombre": "Huayán", "lat": -11.45, "lon": -77.12, "alt": 346, "coord_aprox": true},
+    "pizarro": {"localidad": "Tumbes", "nombre": "Puerto Pizarro", "lat": -3.505, "lon": -80.395, "alt": 6, "coord_aprox": true},
+    "miraflo": {"localidad": "Piura", "nombre": "Miraflores", "lat": -5.17, "lon": -80.61, "alt": 34, "coord_aprox": true},
+    "reque":   {"localidad": "Chiclayo", "nombre": "Reque", "lat": -6.86, "lon": -79.82, "alt": 13, "coord_aprox": true},
+    "trujill": {"localidad": "Trujillo", "nombre": "Trujillo", "lat": -8.11, "lon": -79.03, "alt": 44, "coord_aprox": true}
+  }
 }
