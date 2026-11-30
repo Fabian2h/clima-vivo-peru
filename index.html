@@ -319,7 +319,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
     </div>
   </section>
 </main>
-<footer><b>Versión 12</b> · Clima Vivo Perú · aplicativo académico de N. Fabián Huaranga · Ingeniería Agrícola, UNALM · Datos abiertos de NASA, Copernicus/ECMWF, Open‑Meteo (CC BY 4.0) y ENFEN.</footer>
+<footer><b>Versión 13</b> · Clima Vivo Perú · aplicativo académico de N. Fabián Huaranga · Ingeniería Agrícola, UNALM · Datos abiertos de NASA, Copernicus/ECMWF, Open‑Meteo (CC BY 4.0) y ENFEN.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -750,7 +750,7 @@ async function renderSenamhi(){
   }
   const dk=s=>s.lat==null?1e9:distKm(state.lat,state.lon,s.lat,s.lon);
   if(!stnSel||!list.some(s=>s.id===stnSel)) stnSel=list.slice().sort((a,b)=>dk(a)-dk(b))[0].id;
-  pick.innerHTML=list.map(s=>`<button class="btn${s.id===stnSel?' primary':''}" data-id="${s.id}">${s.localidad} · ${s.nombre}</button>`).join('');
+  pick.innerHTML=list.map(s=>`<button class="btn${s.id===stnSel?' primary':''}" data-id="${s.id}">${s.localidad===s.nombre?s.nombre:s.localidad+' · '+s.nombre}</button>`).join('');
   pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{ stnSel=b.dataset.id; renderSenamhi(); });
   const s=list.find(x=>x.id===stnSel);
   const days=Object.keys(s.diario).sort().slice(-60), v=k=>days.map(x=>s.diario[x][k]??null);
@@ -781,7 +781,7 @@ async function renderSenamhi(){
     options:{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}}});
   chart('cStnP',{type:'bar',data:{labels,datasets:[{label:'Precipitación (mm)',data:pp,backgroundColor:css('--s1')}]},
     options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,title:{display:true,text:'mm'}},x:{ticks:{maxTicksLimit:10}}}}});
-  $('#stnPpNote').textContent=`Estación ${s.nombre} (${s.localidad}) · código ${s.codigo}${s.alt!=null?` · ${s.alt} m s. n. m`:''}. Datos hasta el ${fmtDay(days[days.length-1])}. Fuente: SENAMHI / DRD, datos sin control de calidad.`;
+  $('#stnPpNote').textContent=`Estación ${s.nombre} (${s.localidad}) · código ${s.codigo}${s.alt!=null?` · ${s.alt} m s. n. m`:''}. Datos hasta el ${fmtDay(days[days.length-1])}. Fuente: SENAMHI / DRD, datos sin control de calidad.${(s.qc_sospechosos||[]).length?` Control de calidad de esta app: se descartaron ${[...new Set(s.qc_sospechosos.map(q=>q.fecha))].map(fmtDay).join(', ')} por valores imposibles para la estación (p. ej., ${s.qc_sospechosos[0].var==='tmax'?'Tmáx':'Tmín'} ${s.qc_sospechosos[0].valor} °C frente a una mediana de ${s.qc_sospechosos[0].mediana} °C).`:''}`;
   // ¿Acierta el pronóstico?
   const fcBox=$('#stnFcCards');
   if(s.lat==null){ fcBox.innerHTML='<div class="small" style="grid-column:1/-1">Falta la ubicación de esta estación para compararla con el modelo.</div>'; return; }
