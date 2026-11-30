@@ -186,7 +186,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
   <section class="tab" id="t-senamhi">
     <div class="card" style="margin-bottom:12px">
       <div class="row"><h2 style="margin:0">Estaciones del SENAMHI: lo que mide el termómetro</h2><span class="pill" style="color:var(--warn)">DATOS PRELIMINARES</span></div>
-      <p class="sub">Mediciones de estaciones del SENAMHI publicadas en su web (sin validar), leídas una vez al día por la tarea del repositorio. Se comparan con NASA POWER en el mismo lugar, para saber cuánto se aleja el dato satelital de la medición real.</p>
+      <p class="sub">Mediciones horarias de estaciones del SENAMHI, exportadas de su mapa de estaciones («Exportar a CSV») y resumidas a valores diarios. Se comparan con NASA POWER en el mismo lugar, para saber cuánto se aleja el dato satelital de la medición real. <i>Aviso del SENAMHI: datos sin control de calidad; su uso es responsabilidad del usuario.</i></p>
       <div class="row" id="stnPick" style="gap:6px"></div>
     </div>
     <div class="grid g4" id="stnCards"><div class="loading">Cargando estaciones…</div></div>
@@ -306,13 +306,13 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
         <tr><td>Proyecciones</td><td style="text-align:left"><a href="https://open-meteo.com/en/docs/climate-api" target="_blank" rel="noopener">Open‑Meteo Climate API</a> — CMIP6 HighResMIP (EC‑Earth3P‑HR, MRI‑AGCM3‑2‑S, MPI‑ESM1‑2‑XR)</td></tr>
         <tr><td>Aire y UV</td><td style="text-align:left"><a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">CAMS — Copernicus Atmosphere Monitoring Service</a></td></tr>
         <tr><td>El Niño (estado oficial)</td><td style="text-align:left">Comunicado oficial de la <a href="https://enfen.imarpe.gob.pe/" target="_blank" rel="noopener">Comisión ENFEN</a> (integrada por IMARPE, SENAMHI, DHN, ANA, INDECI e IGP), <b>transcrito manualmente</b>; no es una consulta automática</td></tr>
-        <tr><td>Estaciones meteorológicas</td><td style="text-align:left"><a href="https://www.senamhi.gob.pe/" target="_blank" rel="noopener">SENAMHI</a> — datos <b>preliminares, sin validar</b>, publicados en su web y leídos una vez al día por la tarea del repositorio (pestaña «Estaciones SENAMHI»). Los datos validados se solicitan al SENAMHI.</td></tr>
+        <tr><td>Estaciones meteorológicas</td><td style="text-align:left"><a href="https://www.senamhi.gob.pe/" target="_blank" rel="noopener">SENAMHI</a> / DRD — datos horarios <b>sin control de calidad</b>, exportados manualmente del mapa de estaciones («Exportar a CSV») y resumidos a valores diarios por la tarea del repositorio (pestaña «Estaciones SENAMHI»). La app no consulta la web del SENAMHI. Los datos validados se solicitan al SENAMHI.</td></tr>
       </table>
       <p class="small" style="margin-top:12px">Son datos de reanálisis, satélite y modelos en malla (de 5 a 50 km), no de estaciones. En la sierra, con relieve abrupto, pueden diferir de una estación de SENAMHI cercana; úsalos para ver tendencias y anomalías, y contrástalos con estaciones para un diseño. Grados‑día con base de 10 °C. Helada meteorológica: Tmín ≤ 0 °C; riesgo agronómico: Tmín ≤ 3 °C.</p>
     </div>
   </section>
 </main>
-<footer><b>Versión 10</b> · Clima Vivo Perú · aplicativo académico de N. Fabián Huaranga · Ingeniería Agrícola, UNALM · Datos abiertos de NASA, Copernicus/ECMWF, Open‑Meteo (CC BY 4.0) y ENFEN.</footer>
+<footer><b>Versión 11</b> · Clima Vivo Perú · aplicativo académico de N. Fabián Huaranga · Ingeniería Agrícola, UNALM · Datos abiertos de NASA, Copernicus/ECMWF, Open‑Meteo (CC BY 4.0) y ENFEN.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -709,11 +709,12 @@ async function renderSenamhi(){
   const list=(d&&d.estaciones||[]).filter(s=>s.diario&&Object.keys(s.diario).length);
   if(!list.length){
     pick.innerHTML='';
-    cards.innerHTML=`<div class="card" style="grid-column:1/-1"><b>Aún no hay estaciones configuradas.</b><p class="small" style="margin:6px 0 0">Para activarlas, en el archivo <code>scripts/senamhi_estaciones.json</code> del repositorio se pega el enlace de la tabla de datos de cada estación (desde el mapa de estaciones de <a href="https://www.senamhi.gob.pe/" target="_blank" rel="noopener">www.senamhi.gob.pe</a>). La tarea diaria hará el resto.</p></div>`;
+    cards.innerHTML=`<div class="card" style="grid-column:1/-1"><b>Aún no hay datos de estaciones.</b><p class="small" style="margin:6px 0 0">En el mapa de estaciones de <a href="https://www.senamhi.gob.pe/" target="_blank" rel="noopener">www.senamhi.gob.pe</a>: estación → «Tabla» → mes → «Exportar a CSV». Luego se sube el archivo, sin cambiarle el nombre, a la carpeta <code>data/senamhi_csv/</code> del repositorio; la tarea lo procesa en pocos minutos.</p></div>`;
     ['cStnT','cStnP'].forEach(id=>{ if(charts[id]){ charts[id].destroy(); delete charts[id]; } });
     return;
   }
-  if(!stnSel||!list.some(s=>s.id===stnSel)) stnSel=list.slice().sort((a,b)=>distKm(state.lat,state.lon,a.lat,a.lon)-distKm(state.lat,state.lon,b.lat,b.lon))[0].id;
+  const dk=s=>s.lat==null?1e9:distKm(state.lat,state.lon,s.lat,s.lon);
+  if(!stnSel||!list.some(s=>s.id===stnSel)) stnSel=list.slice().sort((a,b)=>dk(a)-dk(b))[0].id;
   pick.innerHTML=list.map(s=>`<button class="btn${s.id===stnSel?' primary':''}" data-id="${s.id}">${s.localidad} · ${s.nombre}</button>`).join('');
   pick.querySelectorAll('button').forEach(b=>b.onclick=()=>{ stnSel=b.dataset.id; renderSenamhi(); });
   const s=list.find(x=>x.id===stnSel);
@@ -723,7 +724,7 @@ async function renderSenamhi(){
   const iT=Math.max(lastIdx(tx),lastIdx(tn)), last30=a=>a.slice(-30);
   // comparación con NASA POWER en el mismo lugar
   let nx=[], nn=[], biasX=NaN, biasN=NaN;
-  try{ const pd=await powerDaily(s.lat,s.lon,60); const key=x=>x.replaceAll('-','');
+  if(s.lat!=null) try{ const pd=await powerDaily(s.lat,s.lon,60); const key=x=>x.replaceAll('-','');
     nx=days.map(x=>{ const q=pd.T2M_MAX[key(x)]; return q==null||q===-999?null:q; });
     nn=days.map(x=>{ const q=pd.T2M_MIN[key(x)]; return q==null||q===-999?null:q; });
     const diff=(a,b)=>mean(a.map((q,i)=>q!=null&&b[i]!=null?q-b[i]:null));
@@ -735,7 +736,7 @@ async function renderSenamhi(){
     st(`Máxima · ${iT>=0?fmtDay(days[iT]):'—'}`, r1(iT>=0?tx[iT]:null),'°C',`Media de 30 días: ${r1(mean(last30(tx)))} °C`)+
     st(`Mínima · ${iT>=0?fmtDay(days[iT]):'—'}`, r1(iT>=0?tn[iT]:null),'°C',`Media de 30 días: ${r1(mean(last30(tn)))} °C`)+
     st('Lluvia acumulada (30 días)', pv.length?r1(sum(pv)):'—','mm', pv.length?(n=>`${n} día${n===1?'':'s'} con lluvia de 1 mm o más`)(pv.filter(q=>q>=1).length):'Sin registro de lluvia')+
-    st('¿Cuánto se aleja NASA POWER?', isNaN(biasN)?'—':sgn(biasN),'°C en la mínima', isNaN(biasX)?'Sin datos de comparación':`En la máxima: ${sgn(biasX)} °C · positivo = NASA más cálido que la estación`);
+    st('¿Cuánto se aleja NASA POWER?', isNaN(biasN)?'—':sgn(biasN),'°C en la mínima', isNaN(biasX)?(s.lat==null?'Falta la ubicación de esta estación para comparar':'Sin días en común con NASA POWER todavía'):`En la máxima: ${sgn(biasX)} °C · positivo = NASA más cálido que la estación`+(s.coord_aprox?' · ubicación aproximada':''));
   const labels=days.map(fmtDay);
   chart('cStnT',{type:'line',data:{labels,datasets:[
     {label:'Máx. estación',data:tx,borderColor:css('--s2'),backgroundColor:css('--s2'),spanGaps:false},
@@ -745,7 +746,7 @@ async function renderSenamhi(){
     options:{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}}});
   chart('cStnP',{type:'bar',data:{labels,datasets:[{label:'Precipitación (mm)',data:pp,backgroundColor:css('--s1')}]},
     options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,title:{display:true,text:'mm'}},x:{ticks:{maxTicksLimit:10}}}}});
-  $('#stnPpNote').textContent=`Estación ${s.nombre} (${s.localidad}). Actualizado: ${s.actualizado?fmtStamp(s.actualizado):'—'}. Fuente: SENAMHI, datos preliminares sin validar.`;
+  $('#stnPpNote').textContent=`Estación ${s.nombre} (${s.localidad}) · código ${s.codigo}${s.alt!=null?` · ${s.alt} m s. n. m.`:''}. Datos hasta el ${fmtDay(days[days.length-1])}. Fuente: SENAMHI / DRD, datos sin control de calidad.`;
 }
 
 /* ---------- RÍOS ---------- */
