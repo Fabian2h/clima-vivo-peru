@@ -158,6 +158,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
 
   <!-- AHORA -->
   <section class="tab" id="t-ahora">
+    <div id="nowStation"></div>
     <div class="grid g4" id="nowCards"></div>
     <div class="grid g2" style="margin-top:12px">
       <div class="card"><h3>Temperatura máxima y mínima (°C)</h3><p class="sub">Pronóstico de 16 días</p><div class="chartbox"><canvas id="cTemp"></canvas></div></div>
@@ -193,6 +194,12 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
     <div class="grid g2" style="margin-top:12px">
       <div class="card"><h3>Temperatura máxima y mínima (°C): estación vs NASA POWER</h3><p class="sub">Línea continua: estación del SENAMHI · línea punteada: NASA POWER</p><div class="chartbox tall"><canvas id="cStnT"></canvas></div></div>
       <div class="card"><h3>Precipitación diaria (mm) en la estación</h3><p class="sub" id="stnPpNote">Últimos días disponibles</p><div class="chartbox tall"><canvas id="cStnP"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>¿Acierta el pronóstico? Modelo meteorológico vs estación</h2>
+      <p class="sub">El mismo modelo que alimenta «Ahora y 16 días» y el Semáforo (Open‑Meteo: ECMWF, GFS y otros, a unos 10 km), comparado día por día con lo que midió la estación. Así se sabe cuánto confiar en el dato del momento cerca de esta estación.</p>
+      <div class="grid g4" id="stnFcCards"><div class="loading">Comparando…</div></div>
+      <div class="chartbox tall" style="margin-top:10px"><canvas id="cStnF"></canvas></div>
     </div>
   </section>
 
@@ -312,7 +319,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
     </div>
   </section>
 </main>
-<footer><b>Versión 11</b> · Clima Vivo Perú · aplicativo académico de N. Fabián Huaranga · Ingeniería Agrícola, UNALM · Datos abiertos de NASA, Copernicus/ECMWF, Open‑Meteo (CC BY 4.0) y ENFEN.</footer>
+<footer><b>Versión 12</b> · Clima Vivo Perú · aplicativo académico de N. Fabián Huaranga · Ingeniería Agrícola, UNALM · Datos abiertos de NASA, Copernicus/ECMWF, Open‑Meteo (CC BY 4.0) y ENFEN.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -506,6 +513,7 @@ async function renderAhora(){
   const cards=$('#nowCards'); loading(cards);
   let fc, air; try{ [fc,air]=await Promise.all([loadForecast(), loadAir().catch(()=>null)]); }catch(e){ return fail(cards,e); }
   const c=fc.current, h=fc.hourly, d=fc.daily;
+  nowStationNote().catch(()=>{ $('#nowStation').innerHTML=''; });
   const nowIdx = Math.max(0, h.time.findIndex(t=>t>=c.time.slice(0,13)));
   const vpd=h.vapour_pressure_deficit[nowIdx], fz=h.freezing_level_height[nowIdx], sm=h.soil_moisture_3_to_9cm[nowIdx];
   const st=(lab,val,unit,note='')=>`<div class="card stat"><div class="lab">${lab}</div><div class="val">${val}<small> ${unit}</small></div><div class="note">${note}</div></div>`;
@@ -532,6 +540,21 @@ async function renderAhora(){
   const head=['Fecha','Tmáx °C','Tmín °C','Lluvia mm','Prob. %','ET₀ mm','Viento máx km/h','UV','Radiación MJ/m²'];
   $('#fcTable').innerHTML=`<table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr><td>${fmtDay(r[0])}</td>${r.slice(1).map(v=>`<td>${r1(v)}</td>`).join('')}</tr>`).join('')}</table>`;
   $('#dlFc').onclick=()=>downloadCSV(`pronostico_${state.lat}_${state.lon}.csv`,['fecha','tmax_c','tmin_c','precip_mm','prob_precip_pct','et0_mm','viento_max_kmh','uv_max','radiacion_mj_m2'],rows);
+}
+
+async function nowStationNote(){
+  const box=$('#nowStation'); box.innerHTML='';
+  let d; try{ d=await loadSenamhi(); }catch(e){ return; }
+  const near=(d.estaciones||[]).filter(s=>s.lat!=null&&Object.keys(s.diario||{}).length)
+    .map(s=>({s,km:distKm(state.lat,state.lon,s.lat,s.lon)})).filter(x=>x.km<=25).sort((a,b)=>a.km-b.km)[0];
+  if(!near) return;
+  const s=near.s, ck=await stationCheck(s), last=Object.keys(s.diario).sort().filter(k=>s.diario[k].tmax!=null||s.diario[k].tmin!=null).pop();
+  const lv=s.diario[last]||{}, b=x=>isNaN(x)?'—':`${sgn(x)} °C`;
+  box.innerHTML=`<div class="card" style="margin-bottom:12px;border-left:5px solid var(--brand2)">
+    <b>Contraste con la estación SENAMHI ${s.nombre}</b> <span class="small">(a ${r1(near.km)} km${s.coord_aprox?', ubicación aproximada':''})</span>
+    <div class="small" style="margin-top:4px">Último día medido (${fmtDay(last)}): máx. ${r1(lv.tmax)} °C · mín. ${r1(lv.tmin)} °C.
+    En los ${ck.tmax.n} días comparados, el modelo de esta pantalla se alejó de lo medido en <b>${b(ck.tmax.bias)}</b> en la máxima y <b>${b(ck.tmin.bias)}</b> en la mínima (positivo = el modelo marca más calor).
+    Detalle en la pestaña «Estaciones SENAMHI».</div></div>`;
 }
 
 /* ---------- PULSO ---------- */
@@ -701,6 +724,18 @@ async function renderNino(){
 }
 
 /* ---------- ESTACIONES SENAMHI ---------- */
+const loadPastFc=(lat,lon)=>memoGlobal(`pfc:${lat.toFixed(3)},${lon.toFixed(3)}`,()=>getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&past_days=62&forecast_days=1&timezone=America%2FLima`));
+/* Compara el modelo de pronóstico con lo medido en la estación (días con ambos datos). */
+async function stationCheck(s){
+  const om=await loadPastFc(s.lat,s.lon), od={};
+  om.daily.time.forEach((t,i)=>od[t]={tmax:om.daily.temperature_2m_max[i],tmin:om.daily.temperature_2m_min[i],pp:om.daily.precipitation_sum[i]});
+  const days=Object.keys(s.diario).sort().filter(d=>od[d]);
+  const pair=k=>days.map(d=>[s.diario[d][k],od[d][k]]).filter(([a,b])=>a!=null&&b!=null);
+  const st=k=>{ const pr=pair(k); if(!pr.length) return {n:0,bias:NaN,mae:NaN};
+    return {n:pr.length, bias:mean(pr.map(([a,b])=>b-a)), mae:mean(pr.map(([a,b])=>Math.abs(b-a)))}; };
+  return {days, od, tmax:st('tmax'), tmin:st('tmin')};
+}
+
 let stnSel=null;
 function distKm(a,b,c,d){ const R=6371,r=Math.PI/180; return 2*R*Math.asin(Math.sqrt(Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2)); }
 async function renderSenamhi(){
@@ -746,7 +781,27 @@ async function renderSenamhi(){
     options:{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}}});
   chart('cStnP',{type:'bar',data:{labels,datasets:[{label:'Precipitación (mm)',data:pp,backgroundColor:css('--s1')}]},
     options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,title:{display:true,text:'mm'}},x:{ticks:{maxTicksLimit:10}}}}});
-  $('#stnPpNote').textContent=`Estación ${s.nombre} (${s.localidad}) · código ${s.codigo}${s.alt!=null?` · ${s.alt} m s. n. m.`:''}. Datos hasta el ${fmtDay(days[days.length-1])}. Fuente: SENAMHI / DRD, datos sin control de calidad.`;
+  $('#stnPpNote').textContent=`Estación ${s.nombre} (${s.localidad}) · código ${s.codigo}${s.alt!=null?` · ${s.alt} m s. n. m`:''}. Datos hasta el ${fmtDay(days[days.length-1])}. Fuente: SENAMHI / DRD, datos sin control de calidad.`;
+  // ¿Acierta el pronóstico?
+  const fcBox=$('#stnFcCards');
+  if(s.lat==null){ fcBox.innerHTML='<div class="small" style="grid-column:1/-1">Falta la ubicación de esta estación para compararla con el modelo.</div>'; return; }
+  try{
+    const ck=await stationCheck(s), fx=ck.tmax, fn=ck.tmin;
+    const st2=(lab,val,unit,note)=>`<div class="stat"><div class="lab">${lab}</div><div class="val">${val}<small> ${unit}</small></div><div class="note">${note}</div></div>`;
+    const verdict=b=>isNaN(b)?'':Math.abs(b)<1?'muy cercano a lo medido':Math.abs(b)<2?'algo alejado de lo medido':'claramente alejado de lo medido';
+    fcBox.innerHTML=
+      st2('Máxima: diferencia media',isNaN(fx.bias)?'—':sgn(fx.bias),'°C',`${verdict(fx.bias)} · ${fx.n} días comparados${fx.bias<0?' · el modelo subestima':fx.bias>0?' · el modelo sobreestima':''}`)+
+      st2('Mínima: diferencia media',isNaN(fn.bias)?'—':sgn(fn.bias),'°C',`${verdict(fn.bias)} · ${fn.n} días comparados${fn.bias<0?' · el modelo subestima':fn.bias>0?' · el modelo sobreestima':''}`)+
+      st2('Error típico de un día (máx.)',r1(fx.mae),'°C','Promedio del error, sin importar el signo')+
+      st2('Error típico de un día (mín.)',r1(fn.mae),'°C', (s.coord_aprox?'Ubicación de la estación aproximada · ':'')+'Comparación referencial: un mes atípico (El Niño) no basta para corregir el modelo');
+    const lab=ck.days.map(fmtDay), g=(k,src)=>ck.days.map(d=>src==='e'?(s.diario[d][k]??null):(ck.od[d][k]??null));
+    chart('cStnF',{type:'line',data:{labels:lab,datasets:[
+      {label:'Máx. estación',data:g('tmax','e'),borderColor:css('--s2'),backgroundColor:css('--s2')},
+      {label:'Mín. estación',data:g('tmin','e'),borderColor:css('--s1'),backgroundColor:css('--s1')},
+      {label:'Máx. modelo de pronóstico',data:g('tmax','m'),borderColor:css('--s5'),backgroundColor:css('--s5'),borderDash:[5,4],borderWidth:1.5},
+      {label:'Mín. modelo de pronóstico',data:g('tmin','m'),borderColor:css('--s3'),backgroundColor:css('--s3'),borderDash:[5,4],borderWidth:1.5}]},
+      options:{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}}});
+  }catch(e){ fcBox.innerHTML=`<div class="err" style="grid-column:1/-1">No se pudo obtener el registro del modelo (${e.message}).</div>`; }
 }
 
 /* ---------- RÍOS ---------- */
