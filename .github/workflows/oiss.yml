@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "17 13 * * *"   # todos los días a las 08:17 hora de Lima
   workflow_dispatch:         # permite ejecutarlo a mano desde la pestaña Actions
+  push:
+    paths:
+      - "data/senamhi_csv/**"   # al subir un CSV del SENAMHI, se procesa enseguida
 
 permissions:
   contents: write
@@ -18,13 +21,28 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar librerías
+        if: github.event_name != 'push'
         run: pip install numpy netCDF4
       - name: Descargar NOAA OISST y calcular Niño 1+2 y Niño 3.4
+        id: noaa
+        if: github.event_name != 'push'
+        continue-on-error: true
         run: python scripts/update_oisst.py
+      - name: Procesar los CSV del SENAMHI
+        id: senamhi
+        continue-on-error: true
+        run: python scripts/update_senamhi.py
       - name: Guardar en el repositorio
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/oisst.json
-          git diff --staged --quiet || git commit -m "Datos NOAA OISST $(date -u +%F)"
+          git pull --rebase --autostash || true
+          mkdir -p data
+          for f in data/oisst.json data/senamhi.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          git diff --staged --quiet || git commit -m "Datos NOAA OISST y SENAMHI $(date -u +%F)"
           git push
+      - name: Avisar si alguna fuente falló
+        if: steps.noaa.outcome == 'failure' || steps.senamhi.outcome == 'failure'
+        run: |
+          echo "NOAA: ${{ steps.noaa.outcome }} · SENAMHI: ${{ steps.senamhi.outcome }}"
+          exit 1
