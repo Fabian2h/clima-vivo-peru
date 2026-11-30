@@ -89,7 +89,7 @@ def read_csv(path):
     info = {"codigo": None, "nombre": None}
     m = re.search(r"Estaci[oó]n:\s*(.+?)\s*-\s*C[oó]digo:\s*(\w+)", lines[0] if lines else "", re.I)
     if m:
-        info["nombre"], info["codigo"] = m.group(1).strip().title(), m.group(2)
+        info["nombre"], info["codigo"] = nice_name(m.group(1)), m.group(2)
     if not info["codigo"]:                              # respaldo: nombre del archivo 112181_202611.csv
         mf = re.match(r"(\w+?)_(\d{6})", os.path.basename(path))
         if mf:
@@ -114,6 +114,35 @@ def read_csv(path):
             rec["pp"] = round(sum(v), 1) if v else None
         recs.append(rec)
     return info, recs
+
+
+MINUSC = {"de", "del", "la", "las", "los", "el", "y", "en"}
+
+
+def nice_name(t):
+    """«SAN MARTIN DE PORRES» → «San Martin de Porres»."""
+    w = t.strip().split()
+    return " ".join(x.lower() if i and x.lower() in MINUSC else x.capitalize() for i, x in enumerate(w))
+
+
+def qc(diario, umbral=8.0):
+    """Control de calidad simple: anula Tmáx/Tmín que se apartan más de `umbral` °C de la
+    mediana del mes en esa estación, o días con Tmín > Tmáx. Devuelve la lista de días sospechosos."""
+    sosp = []
+    for k in ("tmax", "tmin"):
+        vals = sorted(v[k] for v in diario.values() if v.get(k) is not None)
+        if len(vals) < 7:
+            continue
+        med = vals[len(vals) // 2]
+        for d, v in diario.items():
+            if v.get(k) is not None and abs(v[k] - med) > umbral:
+                sosp.append({"fecha": d, "var": k, "valor": v[k], "mediana": med})
+                v[k] = None
+    for d, v in diario.items():
+        if v.get("tmax") is not None and v.get("tmin") is not None and v["tmin"] > v["tmax"]:
+            sosp.append({"fecha": d, "var": "tmin>tmax", "valor": v["tmin"], "mediana": v["tmax"]})
+            v["tmax"] = v["tmin"] = None
+    return sorted(sosp, key=lambda x: x["fecha"])
 
 
 def to_daily(recs):
@@ -163,12 +192,15 @@ def main():
         st["archivos"].append(os.path.basename(f))
     result = []
     for code, st in stations.items():
+        sosp = qc(st["diario"])
+        if sosp:
+            print(f"  QC {st['nombre']}: anulados " + ", ".join(f"{x['fecha']} {x['var']}={x['valor']}" for x in sosp))
         c = conf.get(code) or next((v for v in conf.values() if norm(v.get("nombre")) == norm(st["nombre"])), {})
         result.append({"id": code, "codigo": code, "nombre": c.get("nombre") or st["nombre"],
                        "localidad": c.get("localidad") or st["nombre"],
                        "lat": c.get("lat"), "lon": c.get("lon"), "alt": c.get("alt"),
                        "coord_aprox": c.get("coord_aprox", c == {}),
-                       "archivos": st["archivos"],
+                       "archivos": st["archivos"], "qc_sospechosos": sosp,
                        "diario": dict(sorted(st["diario"].items()))})
     result.sort(key=lambda s: (s["lat"] is None, -(s["lat"] or 0)))   # de norte a sur
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
