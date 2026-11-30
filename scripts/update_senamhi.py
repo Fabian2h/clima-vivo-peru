@@ -1,247 +1,182 @@
-"""Clima Vivo Perú — lectura diaria de estaciones del SENAMHI (datos preliminares publicados en su web).
+"""Clima Vivo Perú — procesa los archivos CSV exportados del mapa de estaciones del SENAMHI.
 
-Lo ejecuta GitHub Actions cada día. Para cada estación de scripts/senamhi_estaciones.json con 'url':
-  - descarga la tabla del mes actual y del anterior (parámetro CBOFiltro=AAAAMM);
-  - reconoce las columnas por su encabezado (fecha, hora, temperatura, máx., mín., precipitación, humedad);
-  - si la estación es automática (datos horarios), resume a valores diarios;
-  - combina con lo ya guardado y conserva los últimos 120 días en data/senamhi.json.
+Cómo se usa:
+  1. En el mapa de estaciones del SENAMHI (www.senamhi.gob.pe) se abre la estación → «Tabla» → mes →
+     «Exportar a CSV». El archivo descargado se llama, por ejemplo, 112181_202611.csv.
+  2. Ese archivo se sube, sin cambiarle el nombre, a la carpeta data/senamhi_csv/ del repositorio.
+  3. GitHub Actions ejecuta este programa, que lee todos los CSV de esa carpeta, resume los datos
+     horarios a valores diarios y genera data/senamhi.json para la app.
+
+Los datos del SENAMHI se descargan a mano, como cualquier usuario; este programa no consulta su web.
 Solo usa la biblioteca estándar de Python.
 """
-import json, os, re, sys, time, unicodedata, urllib.request, urllib.parse
+import csv, glob, io, json, os, re, unicodedata
 from datetime import date, datetime, timezone
-from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..")
+CSV_DIR = os.path.join(ROOT, "data", "senamhi_csv")
 CONF = os.path.join(HERE, "senamhi_estaciones.json")
-OUT = os.path.join(HERE, "..", "data", "senamhi.json")
-UA = {"User-Agent": "ClimaVivoPeru/1.0 (aplicativo academico UNALM; github.com/Fabian2h/clima-vivo-peru)"}
-KEEP_DAYS = 120
-
-
-# ---------- lectura de tablas HTML ----------
-class Tables(HTMLParser):
-    """Lee todas las tablas; cada celda guarda (texto, colspan, rowspan)."""
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.tables, self._stack = [], []
-    def handle_starttag(self, tag, attrs):
-        if tag == "table":
-            self._stack.append([])
-        elif self._stack and tag == "tr":
-            self._stack[-1].append([])
-        elif self._stack and tag in ("td", "th"):
-            if not self._stack[-1]:
-                self._stack[-1].append([])
-            a = dict(attrs)
-            cs = a.get("colspan") or "1"; rs = a.get("rowspan") or "1"
-            self._stack[-1][-1].append(["", int(cs) if cs.isdigit() else 1, int(rs) if rs.isdigit() else 1])
-    def handle_endtag(self, tag):
-        if tag == "table" and self._stack:
-            self.tables.append(self._stack.pop())
-    def handle_data(self, data):
-        if self._stack and self._stack[-1] and self._stack[-1][-1]:
-            self._stack[-1][-1][-1][0] += data
-
-
-def grid(table):
-    """Convierte filas con colspan/rowspan en una cuadrícula rectangular de textos."""
-    out, pending = [], {}            # pending[col] = [texto, filas restantes]
-    for row in table:
-        if not row:
-            continue
-        line, col, cells = [], 0, list(row)
-        while cells or any(c >= col for c in pending):
-            if col in pending:
-                txt, left = pending[col]
-                line.append(txt)
-                pending[col][1] -= 1
-                if pending[col][1] <= 0:
-                    del pending[col]
-                col += 1
-                continue
-            if not cells:
-                break
-            txt, cs, rs = cells.pop(0)
-            txt = txt.strip()
-            for k in range(cs):
-                line.append(txt)
-                if rs > 1:
-                    pending[col] = [txt, rs - 1]
-                col += 1
-        out.append(line)
-    return out
+OUT = os.path.join(ROOT, "data", "senamhi.json")
 
 
 def norm(t):
-    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower()
+    t = unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().lower()
     return re.sub(r"\s+", " ", t).strip()
 
 
-DATE_RE = re.compile(r"^\s*(\d{4})[-/](\d{1,2})[-/](\d{1,2})|^\s*(\d{1,2})[-/](\d{1,2})[-/](\d{4})")
+def num(s):
+    s = (s or "").strip().replace(",", ".")
+    if s.upper() in ("T", "TRAZA"):
+        return 0.0
+    try:
+        return float(s)
+    except ValueError:
+        return None                                    # «S/D» y vacíos
 
 
 def parse_date(s):
-    m = DATE_RE.match(s or "")
+    m = re.match(r"\s*(\d{1,2})/(\d{1,2})/(\d{4})", s or "") or re.match(r"\s*(\d{4})-(\d{1,2})-(\d{1,2})", s or "")
     if not m:
         return None
-    y, mo, d = (m.group(1), m.group(2), m.group(3)) if m.group(1) else (m.group(6), m.group(5), m.group(4))
+    a, b, c = m.groups()
+    y, mo, d = (c, b, a) if len(c) == 4 else (a, b, c)
     try:
         return date(int(y), int(mo), int(d)).isoformat()
     except ValueError:
         return None
 
 
-def num(s):
-    s = (s or "").strip().replace(",", ".")
-    if s.upper() in ("T", "TRAZA"):
-        return 0.0                       # traza de lluvia
-    try:
-        return float(re.findall(r"-?\d+(?:\.\d+)?", s)[0])
-    except (IndexError, ValueError):
-        return None                      # S/D, vacío, etc.
+def read_text(path):
+    raw = open(path, "rb").read()
+    for enc in ("utf-8-sig", "latin-1"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            pass
 
 
-def read_station_table(html):
-    """Devuelve lista de dicts {fecha, hora?, temp?, tmax?, tmin?, pp?, hr?}."""
-    p = Tables(); p.feed(html)
-    best = None
-    for t in p.tables:
-        rows = grid(t)
-        idx = [i for i, r in enumerate(rows) if r and parse_date(r[0])]
-        if len(idx) >= 1 and (best is None or len(idx) > best[2]):
-            best = (rows, idx, len(idx))
-    if not best:
-        return []
-    rows, idx, _ = best
-    first = idx[0]
-    ncol = max(len(r) for r in rows)
-    heads = [""] * ncol
-    for r in rows[:first]:                                # puede haber 1 o 2 filas de encabezado
-        for j, txt in enumerate(r):
-            heads[j] = (heads[j] + " " + norm(txt)).strip()
+def column_map(header):
     cols = {}
-    for j, h in enumerate(heads):
+    for j, h in enumerate(norm(x) for x in header):
         if j == 0:
             continue
-        if "precip" in h or "lluvia" in h or re.search(r"\bpp\b", h):
-            cols.setdefault("pp", []).append(j)          # puede haber 7 h y 19 h
-        elif h.startswith("hora") or h == "hh:mm":
-            cols.setdefault("hora", j)
-        elif "humedad" in h or re.search(r"\bhr\b", h):
-            cols.setdefault("hr", j)
-        elif "viento" in h:
+        if "precip" in h:
+            cols.setdefault("pp", []).append(j)
+        elif h.startswith("hora"):
+            cols["hora"] = j
+        elif "humedad" in h:
+            cols["hr"] = j
+        elif "viento" in h or "uv" in h:
             continue
         elif "temp" in h and "max" in h:
-            cols.setdefault("tmax", j)
+            cols["tmax"] = j
         elif "temp" in h and "min" in h:
-            cols.setdefault("tmin", j)
+            cols["tmin"] = j
         elif re.search(r"\bmax", h):
-            cols.setdefault("tmax", j)                    # encabezado partido: «Temperatura» / «Máx»
+            cols.setdefault("tmax", j)
         elif re.search(r"\bmin", h):
             cols.setdefault("tmin", j)
         elif "temp" in h:
-            cols.setdefault("temp", j)
-    out = []
-    for i in idx:
-        r = rows[i] + [""] * (ncol - len(rows[i]))
+            cols["temp"] = j
+    return cols
+
+
+def read_csv(path):
+    """Devuelve (info, registros). info = {codigo, nombre, periodo}."""
+    text = read_text(path)
+    lines = text.splitlines()
+    info = {"codigo": None, "nombre": None}
+    m = re.search(r"Estaci[oó]n:\s*(.+?)\s*-\s*C[oó]digo:\s*(\w+)", lines[0] if lines else "", re.I)
+    if m:
+        info["nombre"], info["codigo"] = m.group(1).strip().title(), m.group(2)
+    if not info["codigo"]:                              # respaldo: nombre del archivo 112181_202611.csv
+        mf = re.match(r"(\w+?)_(\d{6})", os.path.basename(path))
+        if mf:
+            info["codigo"] = mf.group(1)
+    rows = list(csv.reader(io.StringIO(text)))
+    hdr_i = next((i for i, r in enumerate(rows) if r and ("dia" in norm(r[0]) or "fecha" in norm(r[0]))), None)
+    if hdr_i is None:
+        return info, []
+    cols = column_map(rows[hdr_i])
+    recs = []
+    for r in rows[hdr_i + 1:]:
+        if not r or not parse_date(r[0]):
+            continue                                   # salta pie de página («Fuente: …», «Leyenda: …»)
+        r = r + [""] * 12
         rec = {"fecha": parse_date(r[0])}
-        if "hora" in cols: rec["hora"] = r[cols["hora"]]
+        if "hora" in cols: rec["hora"] = r[cols["hora"]].strip()
         for k in ("temp", "tmax", "tmin", "hr"):
             if k in cols: rec[k] = num(r[cols[k]])
         if "pp" in cols:
-            vals = [num(r[j]) for j in cols["pp"]]
-            vals = [v for v in vals if v is not None]
-            rec["pp"] = round(sum(vals), 1) if vals else None
-        out.append(rec)
-    return out
+            v = [num(r[j]) for j in cols["pp"]]
+            v = [x for x in v if x is not None]
+            rec["pp"] = round(sum(v), 1) if v else None
+        recs.append(rec)
+    return info, recs
 
 
 def to_daily(recs):
-    """Si hay hora → agrega a diario (máx./mín. de la temperatura horaria, suma de la lluvia)."""
-    if not recs or "hora" not in recs[0]:
+    if not recs:
+        return {}
+    if "hora" not in recs[0]:                          # estación convencional: ya es diario
         return {r["fecha"]: {k: r.get(k) for k in ("tmax", "tmin", "pp", "hr")} for r in recs}
     days = {}
     for r in recs:
         days.setdefault(r["fecha"], []).append(r)
     out = {}
-    for d, rs in days.items():
+    for d, rs in sorted(days.items()):
         t = [r["temp"] for r in rs if r.get("temp") is not None]
         p = [r["pp"] for r in rs if r.get("pp") is not None]
         h = [r["hr"] for r in rs if r.get("hr") is not None]
-        ok = len(t) >= 18                                 # día casi completo
-        out[d] = {"tmax": max(t) if ok else None, "tmin": min(t) if ok else None,
+        if len(t) < 18 and len(p) < 18:
+            continue                                   # día incompleto (p. ej., el día de la descarga)
+        # horas sin temperatura: si faltan 2+ horas en la tarde (10–16 h) la máxima no es confiable;
+        # si faltan 2+ horas en la madrugada (0–8 h), la mínima tampoco.
+        hrs_ok = {int(r["hora"][:2]) for r in rs if r.get("temp") is not None and r.get("hora", "")[:2].isdigit()}
+        miss_tarde = sum(1 for h_ in range(10, 17) if h_ not in hrs_ok)
+        miss_madrug = sum(1 for h_ in range(0, 9) if h_ not in hrs_ok)
+        out[d] = {"tmax": max(t) if len(t) >= 18 and miss_tarde < 2 else None,
+                  "tmin": min(t) if len(t) >= 18 and miss_madrug < 2 else None,
                   "pp": round(sum(p), 1) if len(p) >= 18 else None,
-                  "hr": round(sum(h) / len(h)) if h else None, "horas": len(t)}
+                  "hr": round(sum(h) / len(h)) if h else None,
+                  "horas": len(t)}
     return out
 
 
-def month_url(url, yyyymm):
-    u = urllib.parse.urlsplit(url)
-    q = urllib.parse.parse_qs(u.query, keep_blank_values=True)
-    q["CBOFiltro"] = [yyyymm]
-    return urllib.parse.urlunsplit(u._replace(query=urllib.parse.urlencode({k: v[0] for k, v in q.items()})))
-
-
-def fetch(url):
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
-                raw = r.read()
-            for enc in ("utf-8", "latin-1"):
-                try:
-                    return raw.decode(enc)
-                except UnicodeDecodeError:
-                    pass
-        except Exception as e:
-            print(f"    intento {attempt+1}: {e}", file=sys.stderr)
-            time.sleep(10 * (attempt + 1))
-    return None
-
-
 def main():
-    conf = json.load(open(CONF, encoding="utf-8"))["estaciones"]
-    old = {}
-    if os.path.exists(OUT):
-        try:
-            old = {s["id"]: s for s in json.load(open(OUT, encoding="utf-8"))["estaciones"]}
-        except Exception:
-            old = {}
-    today = date.today()
-    prev = date(today.year - (today.month == 1), 12 if today.month == 1 else today.month - 1, 1)
-    months = [prev.strftime("%Y%m"), today.strftime("%Y%m")]
-    result, n_ok = [], 0
-    for st in conf:
-        if not st.get("url"):
-            continue
-        print(f"{st['localidad']} — {st['nombre']}")
-        data = dict(old.get(st["id"], {}).get("diario", {}))
-        got = 0
-        for m in months:
-            html = fetch(month_url(st["url"], m))
-            if not html:
-                continue
-            daily = to_daily(read_station_table(html))
-            print(f"    {m}: {len(daily)} días leídos")
-            for d, v in daily.items():
-                if any(v.get(k) is not None for k in ("tmax", "tmin", "pp")):
-                    data[d] = v; got += 1
-            time.sleep(2)                                 # cortesía con el servidor
-        cutoff = sorted(data)[-KEEP_DAYS:] if data else []
-        data = {d: data[d] for d in cutoff}
-        if got: n_ok += 1
-        result.append({k: st[k] for k in ("id", "localidad", "nombre", "lat", "lon")} |
-                      {"actualizado": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if got else old.get(st["id"], {}).get("actualizado"),
-                       "diario": data})
-    if not result:
-        print("No hay estaciones con 'url' en senamhi_estaciones.json; nada que hacer.")
+    conf = json.load(open(CONF, encoding="utf-8")).get("estaciones", {})
+    files = sorted(glob.glob(os.path.join(CSV_DIR, "*.csv")))
+    if not files:
+        print("No hay archivos en data/senamhi_csv/; nada que procesar.")
         return
+    stations = {}
+    for f in files:                                    # orden alfabético = cronológico por estación
+        info, recs = read_csv(f)
+        daily = to_daily(recs)
+        print(f"{os.path.basename(f)}: {info['nombre'] or '?'} ({info['codigo'] or '?'}) → {len(daily)} días completos")
+        if not info["codigo"] or not daily:
+            continue
+        st = stations.setdefault(info["codigo"], {"codigo": info["codigo"], "nombre": info["nombre"], "diario": {}, "archivos": []})
+        st["nombre"] = st["nombre"] or info["nombre"]
+        st["diario"].update(daily)                     # un archivo más reciente del mismo mes reemplaza al anterior
+        st["archivos"].append(os.path.basename(f))
+    result = []
+    for code, st in stations.items():
+        c = conf.get(code) or next((v for v in conf.values() if norm(v.get("nombre")) == norm(st["nombre"])), {})
+        result.append({"id": code, "codigo": code, "nombre": c.get("nombre") or st["nombre"],
+                       "localidad": c.get("localidad") or st["nombre"],
+                       "lat": c.get("lat"), "lon": c.get("lon"), "alt": c.get("alt"),
+                       "coord_aprox": c.get("coord_aprox", c == {}),
+                       "archivos": st["archivos"],
+                       "diario": dict(sorted(st["diario"].items()))})
+    result.sort(key=lambda s: (s["lat"] is None, -(s["lat"] or 0)))   # de norte a sur
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump({"generado": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-               "fuente": "SENAMHI — datos preliminares sin validar publicados en www.senamhi.gob.pe",
+               "fuente": "SENAMHI / DRD — datos sin control de calidad; su uso es responsabilidad del usuario. "
+                         "Exportados manualmente del mapa de estaciones (www.senamhi.gob.pe).",
                "estaciones": result}, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    print(f"Listo: {n_ok} de {len(result)} estaciones con datos nuevos.")
-    if n_ok == 0:
-        raise SystemExit("Ninguna estación devolvió datos: revisar enlaces o formato de la página del SENAMHI.")
+    print(f"Listo: {len(result)} estación(es) en data/senamhi.json")
 
 
 if __name__ == "__main__":
