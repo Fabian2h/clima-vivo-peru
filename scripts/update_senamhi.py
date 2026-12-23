@@ -2,7 +2,7 @@
 
 Cómo se usa:
   1. En el mapa de estaciones del SENAMHI (www.senamhi.gob.pe) se abre la estación → «Tabla» → mes →
-     «Exportar a CSV». El archivo descargado se llama, por ejemplo, 112181_202611.csv.
+     «Exportar a CSV». El archivo descargado se llama, por ejemplo, datos-112181-202612.csv.
   2. Ese archivo se sube, sin cambiarle el nombre, a la carpeta data/senamhi_csv/ del repositorio.
   3. GitHub Actions ejecuta este programa, que lee todos los CSV de esa carpeta, resume los datos
      horarios a valores diarios y genera data/senamhi.json para la app.
@@ -90,8 +90,9 @@ def read_csv(path):
     m = re.search(r"Estaci[oó]n:\s*(.+?)\s*-\s*C[oó]digo:\s*(\w+)", lines[0] if lines else "", re.I)
     if m:
         info["nombre"], info["codigo"] = nice_name(m.group(1)), m.group(2)
-    if not info["codigo"]:                              # respaldo: nombre del archivo 112181_202611.csv
-        mf = re.match(r"(\w+?)_(\d{6})", os.path.basename(path))
+    if not info["codigo"]:                              # respaldo: el código está en el nombre del archivo
+        # nombres: 112181_202611.csv (nov. 2026) o datos-112181-202612.csv (desde dic. 2026)
+        mf = re.match(r"(?:datos-)?(\w+?)[_-](\d{6})", os.path.basename(path))
         if mf:
             info["codigo"] = mf.group(1)
     rows = list(csv.reader(io.StringIO(text)))
@@ -175,12 +176,14 @@ def to_daily(recs):
 
 def main():
     conf = json.load(open(CONF, encoding="utf-8")).get("estaciones", {})
-    files = sorted(glob.glob(os.path.join(CSV_DIR, "*.csv")))
+    # también se aceptan los CSV subidos a la página principal del repositorio
+    files = sorted(glob.glob(os.path.join(CSV_DIR, "*.csv")) + glob.glob(os.path.join(ROOT, "datos-*.csv")),
+                   key=lambda f: ((re.findall(r"\d{6}(?=\D*$)", os.path.basename(f)) or [""])[-1], f))
     if not files:
         print("No hay archivos en data/senamhi_csv/; nada que procesar.")
         return
     stations = {}
-    for f in files:                                    # orden alfabético = cronológico por estación
+    for f in files:                                    # orden cronológico
         info, recs = read_csv(f)
         daily = to_daily(recs)
         print(f"{os.path.basename(f)}: {info['nombre'] or '?'} ({info['codigo'] or '?'}) → {len(daily)} días completos")
@@ -192,7 +195,9 @@ def main():
         st["archivos"].append(os.path.basename(f))
     result = []
     for code, st in stations.items():
-        sosp = qc(st["diario"])
+        sosp = []
+        for mes in sorted({d[:7] for d in st["diario"]}):      # la mediana se calcula mes a mes
+            sosp += qc({d: v for d, v in st["diario"].items() if d[:7] == mes})
         if sosp:
             print(f"  QC {st['nombre']}: anulados " + ", ".join(f"{x['fecha']} {x['var']}={x['valor']}" for x in sosp))
         c = conf.get(code) or next((v for v in conf.values() if norm(v.get("nombre")) == norm(st["nombre"])), {})
