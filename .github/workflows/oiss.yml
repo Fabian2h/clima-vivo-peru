@@ -11,6 +11,11 @@ on:
 permissions:
   contents: write
 
+# Nunca dos ejecuciones a la vez: la segunda espera a que termine la primera.
+concurrency:
+  group: actualizar-datos
+  cancel-in-progress: false
+
 jobs:
   actualizar:
     runs-on: ubuntu-latest
@@ -36,10 +41,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase --autostash || true
           mkdir -p data
           for f in data/oisst.json data/senamhi.json; do if [ -f "$f" ]; then git add "$f"; fi; done
-          git diff --staged --quiet || git commit -m "Datos NOAA OISST y SENAMHI $(date -u +%F)"
+          if git diff --staged --quiet; then echo "Sin cambios"; exit 0; fi
+          git commit -m "Datos NOAA OISST y SENAMHI $(date -u +%F)"
+          # si alguien subió algo mientras tanto, se conservan los datos recién calculados
+          git pull --rebase -X theirs
+          # no se publica nada si algún archivo quedó dañado
+          for f in data/oisst.json data/senamhi.json; do python -m json.tool "$f" > /dev/null; done
           git push
       - name: Avisar si alguna fuente falló
         if: steps.noaa.outcome == 'failure' || steps.senamhi.outcome == 'failure'
