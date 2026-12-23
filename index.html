@@ -60,6 +60,7 @@ section.tab{display:none}
 section.tab.on{display:block}
 .grid{display:grid;gap:12px}
 .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.gz{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
 .g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 .g4{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
@@ -145,6 +146,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
 
   <!-- RESUMEN -->
   <section class="tab on" id="t-resumen">
+    <div class="card enfen" id="enfenMini" style="margin-bottom:12px;display:none"></div>
     <div class="card" style="margin-bottom:12px">
       <h2>Hoy en una frase</h2>
       <div class="phrase" id="phrase"><span class="loading">Cargando datos…</span></div>
@@ -224,14 +226,26 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
   <!-- NIÑO -->
   <section class="tab" id="t-nino">
     <div class="card enfen" style="margin-bottom:12px">
-      <div class="row"><span class="pill" style="color:var(--crit)">ESTADO OFICIAL</span><h2 style="margin:0">Alerta de El Niño Costero</h2></div>
-      <p style="margin:8px 0"><b>Comunicado Oficial ENFEN N.° 20‑2026 (13 de noviembre de 2026): «El Niño costero continuaría hasta inicios de invierno de 2027».</b> El Niño costero (región Niño 1+2), iniciado en marzo de 2026, se mantendría con <b>magnitud extraordinaria hasta febrero de 2027</b>, debilitándose progresivamente hasta julio de 2027. El Niño en el Pacífico central (región Niño 3.4) continuaría con <b>magnitud muy fuerte hasta febrero de 2027</b>, y luego declinaría hasta una condición neutra en junio de 2027.</p>
-      <p class="small">Texto fijo, actualizado al 18‑11‑2026. El ENFEN emite comunicados cada quincena; revisa el más reciente en
-        <a href="https://www.gob.pe/institucion/senamhi/colecciones/1308-comunicados-enfen" target="_blank" rel="noopener">gob.pe — Comunicados ENFEN</a> o
-        <a href="https://enfen.imarpe.gob.pe/" target="_blank" rel="noopener">enfen.imarpe.gob.pe</a>.</p>
+      <div id="enfenBox"><div class="loading">Cargando el comunicado del ENFEN…</div></div>
       <details><summary>¿Niño costero o Niño global?</summary>
         <p class="small">El <b>Niño costero</b> se mide con el ICEN, la anomalía de la temperatura del mar en la región Niño 1+2 (frente a Perú y Ecuador); trae lluvias intensas y calor a la costa norte y centro. El <b>Niño global</b> (región Niño 3.4, Pacífico central) altera el clima de todo el planeta y suele causar sequías en el altiplano sur peruano. Pueden ocurrir juntos o por separado.</p>
       </details>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <h2>¿Hasta cuándo? Probabilidades oficiales mes a mes</h2>
+      <p class="sub" id="probSub">Probabilidad (%) de cada categoría, estimada por la Comisión ENFEN. Toca una barra para ver las cifras.</p>
+      <div class="grid g2">
+        <div><h3>El Niño costero · Niño 1+2 (ICEN)</h3><div class="chartbox tall"><canvas id="cProb12"></canvas></div></div>
+        <div><h3>El Niño, Pacífico central · Niño 3.4 (RONI)</h3><div class="chartbox tall"><canvas id="cProb34"></canvas></div></div>
+      </div>
+      <div class="row small" id="probLeg" style="gap:4px 14px;margin-top:8px"></div>
+      <details style="margin-top:8px"><summary>Ver las cifras en tabla</summary><div class="tblwrap" id="probTbl" style="max-height:none"></div></details>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <h2>Qué se espera en cada zona</h2>
+      <p class="sub">Resumen del comunicado. La cuenca Chancay‑Huaral pertenece a la vertiente occidental, en la región Lima.</p>
+      <div class="grid gz" id="enfenZonas"></div>
+      <div class="grid gz" id="enfenOtros" style="margin-top:12px"></div>
     </div>
     <div class="card" style="margin-bottom:12px">
       <div class="row"><h2 style="margin:0">Calentamiento del mar en el Pacífico tropical</h2><span class="pill" id="sstMapDate">—</span></div>
@@ -241,9 +255,9 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
         <div id="sstMapMsg" class="loading" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">Descargando el mapa de la NOAA…</div>
       </div>
       <div class="row" style="margin-top:8px;gap:6px">
-        <span class="small">−5 °C</span>
+        <span class="small">−8 °C</span>
         <div id="sstBar" style="flex:1;height:12px;border-radius:6px;min-width:160px"></div>
-        <span class="small">+5 °C</span>
+        <span class="small">+8 °C</span>
       </div>
       <p class="small" id="sstMapNote">Gris: tierra firme.</p>
     </div>
@@ -252,7 +266,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
       <p class="sub">Anomalía promedio diaria de cada región en los últimos 90 días disponibles (NOAA OISST v2.1).</p>
       <div class="grid g4" id="ninoIdxCards"><div class="loading">Calculando los índices…</div></div>
       <div class="chartbox tall" style="margin-top:10px"><canvas id="cNinoIdx"></canvas></div>
-      <p class="small">Cómo leerlo: el ENFEN califica El Niño costero con el <b>ICEN</b>, que es la media móvil de 3 meses de la anomalía en Niño 1+2. Sus categorías son: débil > 0,4 °C; moderado > 1,0 °C; fuerte > 1,7 °C; extraordinario > 3,0 °C. Aquí se aplican solo como referencia a la media de 30 días. Las anomalías se calculan respecto de 1971–2000, por eso pueden salir algunas décimas más altas que las del ENFEN, que usa un periodo más reciente. La cifra oficial es la del comunicado.</p>
+      <p class="small">Cómo leerlo: el ENFEN califica El Niño costero con el <b>ICEN</b>, la media móvil de 3 meses de la anomalía en Niño 1+2 respecto de 1991–2020. Categorías cálidas: débil, de 0,5 a 1,3 °C; moderada, de 1,3 a 2,1 °C; fuerte, de 2,1 a 3,5 °C; extraordinaria, más de 3,5 °C. Para Niño 3.4 usa el <b>RONI</b>, que descuenta el calentamiento medio de todo el trópico. Las cifras de esta tarjeta no son ni ICEN ni RONI: son anomalías de NOAA OISST respecto de 1971–2000, por lo que suelen salir más altas. Sirven para seguir el día a día; la categoría oficial es la del comunicado.</p>
     </div>
     <div class="grid g2">
       <div class="card"><h3>Huella en tierra: anomalía de temperatura en la costa (°C)</h3><p class="sub">Promedio de los últimos 30 días disponibles, NASA POWER frente a su climatología</p><div class="chartbox"><canvas id="cCoast"></canvas></div><div id="coastNote" class="small"></div></div>
@@ -312,14 +326,14 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px 40px;color:var(--muted);
         <tr><td>Mapa del Pacífico, Niño 1+2 y Niño 3.4</td><td style="text-align:left"><a href="https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg.graph" target="_blank" rel="noopener">NOAA NCEI OISST v2.1</a>, archivos diarios preliminares y finales, descargados cada día por la tarea del repositorio; anomalías respecto de 1971–2000</td></tr>
         <tr><td>Proyecciones</td><td style="text-align:left"><a href="https://open-meteo.com/en/docs/climate-api" target="_blank" rel="noopener">Open‑Meteo Climate API</a> — CMIP6 HighResMIP (EC‑Earth3P‑HR, MRI‑AGCM3‑2‑S, MPI‑ESM1‑2‑XR)</td></tr>
         <tr><td>Aire y UV</td><td style="text-align:left"><a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">CAMS — Copernicus Atmosphere Monitoring Service</a></td></tr>
-        <tr><td>El Niño (estado oficial)</td><td style="text-align:left">Comunicado oficial de la <a href="https://enfen.imarpe.gob.pe/" target="_blank" rel="noopener">Comisión ENFEN</a> (integrada por IMARPE, SENAMHI, DHN, ANA, INDECI e IGP), <b>transcrito manualmente</b>; no es una consulta automática</td></tr>
+        <tr><td>El Niño (estado oficial)</td><td style="text-align:left">Comunicado oficial de la <a href="https://enfen.imarpe.gob.pe/" target="_blank" rel="noopener">Comisión ENFEN</a> (integrada por IMARPE, SENAMHI, DHN, ANA, INDECI e IGP), <b>transcrito manualmente</b> en el archivo <code>enfen.json</code>; no es una consulta automática</td></tr>
         <tr><td>Estaciones meteorológicas</td><td style="text-align:left"><a href="https://www.senamhi.gob.pe/" target="_blank" rel="noopener">SENAMHI</a> / DRD — datos horarios <b>sin control de calidad</b>, exportados manualmente del mapa de estaciones («Exportar a CSV») y resumidos a valores diarios por la tarea del repositorio (pestaña «Estaciones SENAMHI»). La app no consulta la web del SENAMHI. Los datos validados se solicitan al SENAMHI.</td></tr>
       </table>
       <p class="small" style="margin-top:12px">Son datos de reanálisis, satélite y modelos en malla (de 5 a 50 km), no de estaciones. En la sierra, con relieve abrupto, pueden diferir de una estación de SENAMHI cercana; úsalos para ver tendencias y anomalías, y contrástalos con estaciones para un diseño. Grados‑día con base de 10 °C. Helada meteorológica: Tmín ≤ 0 °C; riesgo agronómico: Tmín ≤ 3 °C.</p>
     </div>
   </section>
 </main>
-<footer><b>Versión 13</b> · Clima Vivo Perú · aplicativo académico de N. Fabián Huaranga · Ingeniería Agrícola, UNALM · Datos abiertos de NASA, Copernicus/ECMWF, Open‑Meteo (CC BY 4.0) y ENFEN.</footer>
+<footer><b>Versión 14</b> · Clima Vivo Perú · aplicativo académico de N. Fabián Huaranga · Ingeniería Agrícola, UNALM · Datos abiertos de NASA, Copernicus/ECMWF, Open‑Meteo (CC BY 4.0) y ENFEN.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -452,6 +466,7 @@ function riverStats(hist, fc){
 
 /* ---------- RESUMEN ---------- */
 async function renderResumen(){
+  renderEnfenMini().catch(()=>{});
   const sem=$('#semaforo'); loading(sem); $('#phrase').innerHTML='<span class="loading">Cargando datos…</span>';
   let fc, air, river=null;
   try{ [fc, air] = await Promise.all([loadForecast(), loadAir().catch(()=>null)]); }catch(e){ fail(sem,e); $('#phrase').textContent=''; return; }
@@ -637,11 +652,11 @@ function repoRawURL(){
 const rawFile=f=>repoRawURL().replace(/oisst\.json$/,f);
 const loadOisst=()=>memoGlobal('oisst',()=>getJSON(repoRawURL(),20000).catch(()=>getJSON('data/oisst.json',20000)));
 const loadSenamhi=()=>memoGlobal('senamhi',()=>getJSON(rawFile('senamhi.json'),20000).catch(()=>getJSON('data/senamhi.json',20000)));
-const MAP_IMG=`${ERD}.largePng?`+enc(`anom[(last)][(0.0)][(${MAP_BOX.lat0}):(${MAP_BOX.lat1})][(${MAP_BOX.lon0}):(${MAP_BOX.lon1})]`)+'&.draw=surface&.vars=longitude%7Clatitude%7Canom&.colorBar=BlueWhiteRed%7CC%7CLinear%7C-5%7C5%7C10&.land=over';
+const MAP_IMG=`${ERD}.largePng?`+enc(`anom[(last)][(0.0)][(${MAP_BOX.lat0}):(${MAP_BOX.lat1})][(${MAP_BOX.lon0}):(${MAP_BOX.lon1})]`)+'&.draw=surface&.vars=longitude%7Clatitude%7Canom&.colorBar=BlueWhiteRed%7CC%7CLinear%7C-8%7C8%7C16&.land=over';
 function erdRows(j){ const t=j.table, c=t.columnNames; const it=c.indexOf('time'), ia=c.indexOf('latitude'), io=c.indexOf('longitude'), iv=c.indexOf('anom');
   return t.rows.map(r=>({t:r[it], lat:r[ia], lon:r[io], v:(r[iv]==null||r[iv]<=-9)?null:r[iv]})); }
 const SST_DIV=['#053061','#2166ac','#4393c3','#92c5de','#d1e5f0','#f7f7f7','#fddbc7','#f4a582','#d6604d','#b2182b','#67001f'];
-function sstColor(v){ const t=Math.max(-1,Math.min(1,v/5)); const i=(t+1)/2*(SST_DIV.length-1); const lo=Math.floor(i), hi=Math.ceil(i), f=i-lo;
+function sstColor(v){ const t=Math.max(-1,Math.min(1,v/8)); const i=(t+1)/2*(SST_DIV.length-1); const lo=Math.floor(i), hi=Math.ceil(i), f=i-lo;
   const h=s=>[1,3,5].map(k=>parseInt(s.slice(k,k+2),16)); const a=h(SST_DIV[lo]), b=h(SST_DIV[hi]); return `rgb(${a.map((x,j)=>Math.round(x+(b[j]-x)*f)).join(',')})`; }
 const lonLabel=l=>{ const e=l>180?l-360:l; return e===0?'0°':e===180||e===-180?'180°':e>0?`${e}°E`:`${-e}°W`; };
 function showMapImage(note){
@@ -676,10 +691,9 @@ function drawSstMap(m){
 async function renderSstMap(){
   let d; try{ d=await loadOisst(); }catch(e){ d=null; }
   if(d&&d.map&&d.map.v) drawSstMap(d.map);
-  else showMapImage(`Imagen generada directamente por <a href="${ERD_PAGE}" target="_blank" rel="noopener">NOAA ERDDAP</a> (anomalía en °C, escala de −5 a +5). Cuando esté activa la tarea diaria de GitHub, el mapa se dibujará aquí con los recuadros del ENFEN.`);
+  else showMapImage(`Imagen generada directamente por <a href="${ERD_PAGE}" target="_blank" rel="noopener">NOAA ERDDAP</a> (anomalía en °C, escala de −8 a +8). Cuando esté activa la tarea diaria de GitHub, el mapa se dibujará aquí con los recuadros del ENFEN.`);
 }
-const catICEN=v=> v>3?'extraordinario':v>1.7?'fuerte':v>1.0?'moderado':v>0.4?'débil':v>=-1.0? (v<-0.4?'La Niña débil':'neutro') : v>=-1.4?'La Niña moderada':'La Niña fuerte';
-const catONI=v=> v>=2?'muy fuerte':v>=1.5?'fuerte':v>=1.0?'moderado':v>=0.5?'débil':v>-0.5?'neutro':'La Niña';
+const catICEN=v=> v>3.5?'extraordinaria':v>2.1?'fuerte':v>1.3?'moderada':v>0.5?'débil':v>=-0.7?'neutra':v>=-1.1?'fría débil':v>=-1.3?'fría moderada':'fría fuerte';
 async function renderNinoIdx(){
   const cards=$('#ninoIdxCards');
   let d; try{ d=await loadOisst(); }catch(e){ d=null; }
@@ -689,9 +703,9 @@ async function renderNinoIdx(){
   const st=(lab,val,note)=>`<div class="stat"><div class="lab">${lab}</div><div class="val">${val}<small> °C</small></div><div class="note">${note}</div></div>`;
   cards.innerHTML=
     st(`Niño 1+2 · ${fmtDay(last(s12)[0])}`, sgn(last(s12)[1]), 'Frente a Perú y Ecuador (0°–10°S, 90°–80°W)')+
-    st('Niño 1+2 · media de 30 días', sgn(m30(s12)), `Equivale a la categoría «${catICEN(m30(s12))}» (referencial)`)+
+    st('Niño 1+2 · media de 30 días', sgn(m30(s12)), `Con los umbrales del ICEN sería «${catICEN(m30(s12))}» (solo referencia)`)+
     st(`Niño 3.4 · ${fmtDay(last(s34)[0])}`, sgn(last(s34)[1]), 'Pacífico central (5°N–5°S, 170°–120°W)')+
-    st('Niño 3.4 · media de 30 días', sgn(m30(s34)), `Equivale a la categoría «${catONI(m30(s34))}» (referencial)`);
+    st('Niño 3.4 · media de 30 días', sgn(m30(s34)), 'No equivale al RONI, el índice que usa el ENFEN');
   const dates=[...new Set([...s12.map(x=>x[0]),...s34.map(x=>x[0])])].sort();
   const m12=Object.fromEntries(s12), m34=Object.fromEntries(s34);
   chart('cNinoIdx',{type:'line',data:{labels:dates.map(fmtDay),datasets:[
@@ -700,8 +714,41 @@ async function renderNinoIdx(){
     options:{scales:{y:{title:{display:true,text:'Anomalía (°C)'}},x:{ticks:{maxTicksLimit:10}}}}});
 }
 
+/* ---------- ENFEN: comunicado oficial (enfen.json, transcrito a mano) ---------- */
+const loadEnfen=()=>memoGlobal('enfen',()=>getJSON(repoRawURL().replace('data/oisst.json','enfen.json'),12000).catch(()=>getJSON('enfen.json',12000)));
+const PROB_CAT=[['Fría fuerte','#0b2e6b'],['Fría moderada','#2f6fc4'],['Fría débil','#93c4ea'],['Neutra','#b9bdbb'],['Cálida débil','#f6d04d'],['Cálida moderada','#f0923a'],['Cálida fuerte','#dc4a2b'],['','#7d0f17']];
+const fmtLong=s=>`${fmtDay(s)} ${s.slice(0,4)}`;
+const enfenVencido=e=>iso(new Date())>e.proximo;
+async function renderEnfenMini(){
+  const e=await loadEnfen(), b=$('#enfenMini');
+  b.style.display='block';
+  b.innerHTML=`<div class="row"><span class="pill" style="color:var(--crit)">ENFEN</span><b>${e.estado}</b><button class="btn" id="goNino" style="margin-left:auto">Ver detalle</button></div>
+    <div style="margin-top:6px">${e.corto}</div><div class="small">Comunicado N.° ${e.numero}, ${fmtLong(e.fecha)}${enfenVencido(e)?' · ⚠️ ya debería haber uno más reciente':''}</div>`;
+  $('#goNino').onclick=()=>{ showTab('nino'); window.scrollTo(0,0); };
+}
+function probChart(id,rows,top){
+  const cats=PROB_CAT.map(([n,c],i)=>[i===7?top:n,c]);
+  chart(id,{type:'bar',data:{labels:rows.map(r=>r.mes.replace(' 20'," '").split(' ')),datasets:cats.map(([n,c],i)=>({label:n,data:rows.map(r=>r.p[i]),backgroundColor:c,borderColor:css('--surface'),borderWidth:1,borderRadius:0,borderSkipped:false})).reverse()},
+    options:{plugins:{legend:{display:false},tooltip:{filter:t=>t.raw>0,callbacks:{label:t=>`${t.dataset.label}: ${t.raw} %`}}},scales:{x:{stacked:true,grid:{display:false},ticks:{autoSkip:false,maxRotation:0,font:{size:11}}},y:{stacked:true,max:100,ticks:{callback:v=>v+' %'}}}}});
+}
+async function renderEnfen(){
+  const e=await loadEnfen();
+  $('#enfenBox').innerHTML=`<div class="row"><span class="pill" style="color:var(--crit)">ESTADO OFICIAL</span><h2 style="margin:0">${e.estado}</h2></div>
+    <p style="margin:8px 0"><b>${e.titular}.</b> ${e.resumen}</p>
+    ${enfenVencido(e)?`<p class="small" style="color:var(--crit)"><b>⚠️ Este texto puede estar desactualizado:</b> el siguiente comunicado estaba previsto para el ${fmtLong(e.proximo)}.</p>`:''}
+    <p class="small"><a href="${e.url}" target="_blank" rel="noopener">Comunicado Oficial ENFEN N.° ${e.numero}</a>, ${fmtLong(e.fecha)}. Resumen transcrito a mano. Próximo comunicado: ${fmtLong(e.proximo)}. Ver <a href="https://enfen.imarpe.gob.pe/comunicados/" target="_blank" rel="noopener">todos los comunicados</a>.</p>`;
+  $('#enfenZonas').innerHTML=e.zonas.map(([z,ll,q])=>`<div class="sem" style="display:block"><b>${z}</b><span>🌧️ <strong>Lluvia:</strong> ${ll}</span><br><span>🏞️ <strong>Ríos:</strong> ${q}</span></div>`).join('');
+  $('#enfenOtros').innerHTML=e.otros.map(([t,x])=>`<div class="sem" style="display:block"><b>${t}</b><span>${x}</span></div>`).join('');
+  probChart('cProb12',e.prob.n12,'Cálida extraordinaria'); probChart('cProb34',e.prob.n34,'Cálida muy fuerte');
+  const names=PROB_CAT.map((c,i)=>i===7?'Cálida extraordinaria (1+2) o muy fuerte (3.4)':c[0]);
+  $('#probLeg').innerHTML=names.map((n,i)=>`<span><i class="legend-sw" style="background:${PROB_CAT[i][1]}"></i>${n}</span>`).reverse().join('');
+  const tb=(t,rows,top)=>`<h3 style="margin-top:12px">${t}</h3><table><tr><th>Categoría (%)</th>${rows.map(r=>`<th>${r.mes}</th>`).join('')}</tr>${PROB_CAT.map((c,i)=>`<tr><td>${i===7?top:c[0]}</td>${rows.map(r=>`<td>${r.p[i]||'–'}</td>`).join('')}</tr>`).reverse().join('')}</table>`;
+  $('#probTbl').innerHTML=tb('Niño 1+2',e.prob.n12,'Cálida extraordinaria')+tb('Niño 3.4',e.prob.n34,'Cálida muy fuerte');
+  $('#probSub').textContent=`Probabilidad (%) de cada categoría según el Comunicado N.° ${e.numero} (Figura 2). Toca una barra para ver las cifras.`;
+}
 async function renderNino(){
   if(state.loaded.nino) return; state.loaded.nino=true;
+  renderEnfen().catch(e=>{ console.error(e); $('#enfenBox').innerHTML='<div class="err">No se pudo cargar el comunicado. Consúltalo en <a href="https://enfen.imarpe.gob.pe/comunicados/" target="_blank" rel="noopener">enfen.imarpe.gob.pe</a>.</div>'; });
   renderSstMap().catch(e=>console.error(e)); renderNinoIdx().catch(e=>{ console.error(e); $("#ninoIdxCards").innerHTML=`<div class="err">No se pudieron mostrar los índices (${e.message}).</div>`; });
   $('#coastNote').textContent='Consultando NASA POWER para 7 ciudades…';
   try{
@@ -958,7 +1005,7 @@ function buildPresets(){
 }
 async function saveOffline(){
   const tasks=[()=>loadForecast(),()=>loadAir(),()=>loadFloodFc(),()=>loadFloodHist(),()=>powerClim(state.lat,state.lon),()=>powerDaily(state.lat,state.lon,60),()=>powerMonthly(),()=>loadClimate(),
-    ...SEA.map(p=>()=>loadSea(p)), ()=>loadOisst(), ()=>loadSenamhi(), ...COAST.flatMap(([n,la,lo])=>[()=>powerDaily(la,lo,30),()=>powerClim(la,lo)])];
+    ...SEA.map(p=>()=>loadSea(p)), ()=>loadOisst(), ()=>loadEnfen(), ()=>loadSenamhi(), ...COAST.flatMap(([n,la,lo])=>[()=>powerDaily(la,lo,30),()=>powerClim(la,lo)])];
   let done=0, okN=0; const btn=$('#btnSave'); btn.disabled=true;
   info(`⏳ Guardando ${state.name}… 0/${tasks.length}`);
   await Promise.all(tasks.map(t=>t().then(()=>okN++).catch(()=>{}).finally(()=>{ done++; info(`⏳ Guardando ${state.name}… ${done}/${tasks.length}`); })));

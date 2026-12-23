@@ -1,0 +1,316 @@
+{
+ "numero": "22-2026",
+ "fecha": "2026-12-14",
+ "estado": "Alerta de El Niño Costero",
+ "titular": "La magnitud extraordinaria de El Niño costero podría extenderse hasta marzo de 2027",
+ "resumen": "El Niño costero (región Niño 1+2) superaría en el verano a otros eventos extraordinarios. Bajaría a magnitud fuerte entre abril y mayo, y terminaría entre julio y agosto de 2027. El Niño del Pacífico central (región Niño 3.4) seguiría muy fuerte hasta enero de 2027 y luego se debilitaría hasta una condición neutra desde mayo.",
+ "corto": "Magnitud extraordinaria, posible hasta marzo de 2027. Final previsto: entre julio y agosto de 2027.",
+ "proximo": "2026-12-30",
+ "url": "https://enfen.imarpe.gob.pe/download/comunicado-oficial-enfen-n-22-2026/",
+ "zonas": [
+  [
+   "Costa norte (Tumbes a Lambayeque)",
+   "Lluvias muy superiores a lo normal en verano, con episodios fuertes y posibles récords. A inicios de otoño seguirían sobre lo normal, con menor intensidad.",
+   "Muy sobre lo normal hasta marzo."
+  ],
+  [
+   "Costa central y sur (sobre todo Lima e Ica)",
+   "Lluvias muy superiores a lo normal en la costa y en gran parte de la vertiente occidental.",
+   "Muy sobre lo normal desde enero de 2027."
+  ],
+  [
+   "Sierra sur y lago Titicaca",
+   "De normales a inferiores, sin descartar episodios lluviosos cortos.",
+   "Muy por debajo de lo normal en la vertiente del Titicaca."
+  ],
+  [
+   "Amazonía centro y sur",
+   "El comunicado no da un pronóstico de lluvia para esta zona.",
+   "Por debajo de lo normal en los ríos Huallaga, Apurímac y Vilcanota."
+  ]
+ ],
+ "otros": [
+  [
+   "🌡️ Calor",
+   "Temperaturas del aire muy superiores a lo normal y nuevos récords hasta el verano de 2027, sobre todo en la costa."
+  ],
+  [
+   "🌊 Mar",
+   "Nivel del mar más alto en toda la costa, en especial en el norte y centro. En enero seguirían los oleajes fuertes, con riesgo de inundación y erosión en playas planas."
+  ],
+  [
+   "💧 Embalses",
+   "Tinajones y Gallito Ciego podrían acercarse a su capacidad máxima a fin de año. Poechos sigue descargando hacia el río Chira. Centro y sur abastecen sin restricciones."
+  ],
+  [
+   "🐟 Pesca",
+   "La anchoveta sigue más profunda de lo habitual. Hay perico en el sur, y melva, atunes y picudos a lo largo de la costa."
+  ]
+ ],
+ "prob": {
+  "n12": [
+   {
+    "mes": "dic 2026",
+    "p": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     100
+    ]
+   },
+   {
+    "mes": "ene 2027",
+    "p": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     7,
+     93
+    ]
+   },
+   {
+    "mes": "feb",
+    "p": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     34,
+     65
+    ]
+   },
+   {
+    "mes": "mar",
+    "p": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     4,
+     48,
+     48
+    ]
+   },
+   {
+    "mes": "abr",
+    "p": [
+     0,
+     0,
+     0,
+     1,
+     8,
+     18,
+     40,
+     33
+    ]
+   },
+   {
+    "mes": "may",
+    "p": [
+     0,
+     0,
+     1,
+     4,
+     10,
+     19,
+     35,
+     31
+    ]
+   },
+   {
+    "mes": "jun",
+    "p": [
+     0,
+     1,
+     8,
+     10,
+     16,
+     24,
+     23,
+     18
+    ]
+   },
+   {
+    "mes": "jul",
+    "p": [
+     1,
+     3,
+     10,
+     20,
+     23,
+     20,
+     16,
+     7
+    ]
+   },
+   {
+    "mes": "ago",
+    "p": [
+     1,
+     6,
+     15,
+     29,
+     25,
+     15,
+     8,
+     1
+    ]
+   },
+   {
+    "mes": "sep",
+    "p": [
+     1,
+     10,
+     24,
+     27,
+     23,
+     10,
+     5,
+     0
+    ]
+   }
+  ],
+  "n34": [
+   {
+    "mes": "dic 2026",
+    "p": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3,
+     97
+    ]
+   },
+   {
+    "mes": "ene 2027",
+    "p": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     19,
+     80
+    ]
+   },
+   {
+    "mes": "feb",
+    "p": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     7,
+     48,
+     45
+    ]
+   },
+   {
+    "mes": "mar",
+    "p": [
+     0,
+     0,
+     0,
+     1,
+     8,
+     38,
+     33,
+     20
+    ]
+   },
+   {
+    "mes": "abr",
+    "p": [
+     0,
+     0,
+     1,
+     15,
+     34,
+     30,
+     15,
+     5
+    ]
+   },
+   {
+    "mes": "may",
+    "p": [
+     0,
+     1,
+     13,
+     37,
+     31,
+     15,
+     3,
+     0
+    ]
+   },
+   {
+    "mes": "jun",
+    "p": [
+     1,
+     8,
+     19,
+     47,
+     14,
+     10,
+     1,
+     0
+    ]
+   },
+   {
+    "mes": "jul",
+    "p": [
+     1,
+     10,
+     25,
+     46,
+     11,
+     7,
+     0,
+     0
+    ]
+   },
+   {
+    "mes": "ago",
+    "p": [
+     3,
+     12,
+     28,
+     44,
+     10,
+     3,
+     0,
+     0
+    ]
+   },
+   {
+    "mes": "sep",
+    "p": [
+     5,
+     15,
+     31,
+     41,
+     7,
+     1,
+     0,
+     0
+    ]
+   }
+  ]
+ }
+}

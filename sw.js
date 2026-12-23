@@ -2,10 +2,10 @@
    - App (HTML, íconos, librerías): se guarda al instalar y se sirve aunque no haya señal.
    - Datos climáticos (NASA POWER, Open-Meteo): primero la red; si falla, la última copia guardada.
 */
-const VERSION = 'cvp-v13';
+const VERSION = 'cvp-v14';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
-const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const SHELL_FILES = ['./', './index.html', './enfen.json', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const CDN_FILES = [
   'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
